@@ -1,0 +1,2 @@
+-keep class gr.dianomeas.duck.** { *; }
+-dontwarn **
