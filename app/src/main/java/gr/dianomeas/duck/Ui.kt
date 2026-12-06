@@ -67,8 +67,8 @@ fun DuckTheme(dark: Boolean = true, content: @Composable () -> Unit) {
             primary = Color(0xFF1976D2),
             onPrimary = Color.White,
             secondary = Green,
-            background = Color(0xFFFAFAFA),
-            surface = Color.White,
+            background = Color(0xFFF5F0E6), // απαλό μπεζ
+            surface = Color(0xFFFFFBF5),
             onBackground = Color.Black,
             onSurface = Color.Black,
             surfaceVariant = Color(0xFFEEEEEE),
@@ -104,7 +104,7 @@ fun DuckApp(act: MainActivity) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color(0xFF1A1A1A))
+                        .background(if (s.darkMode) Color(0xFF1A1A1A) else Color(0xFF4A4A4A))
                         .padding(vertical = 6.dp, horizontal = 4.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
@@ -792,6 +792,15 @@ fun SettingsScreen(act: MainActivity) {
                 onCheckedChange = { s.notifSound = it; s.save() }
             )
         }
+        OutlinedButton(
+            onClick = { act.pickNotificationSound() },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (s.notifSoundUri.isBlank()) "Επιλογή ήχου" else "Αλλαγή ήχου")
+        }
+        if (s.notifSoundUri.isNotBlank()) {
+            Text("Επιλεγμένος ήχος ενεργός", fontSize = 12.sp, color = Green)
+        }
 
         Text("Χάρτης πλοήγησης", fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -991,7 +1000,7 @@ fun IndustrialBtn(
             Icon(icon, contentDescription = label, tint = if (selected) Ink else Color.White, modifier = Modifier.size(26.dp))
         }
         Spacer(Modifier.height(2.dp))
-        Text(label, fontSize = 10.sp, color = if (selected) Amber else Color.Gray, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+        Text(label, fontSize = 10.sp, color = if (selected) Amber else Color.White, fontWeight = FontWeight.Bold)
     }
 }
 

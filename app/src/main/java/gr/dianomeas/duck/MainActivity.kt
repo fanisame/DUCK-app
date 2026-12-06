@@ -135,6 +135,27 @@ class MainActivity : ComponentActivity() {
         galleryLauncher.launch("image/*")
     }
 
+    fun pickNotificationSound() {
+        val intent = android.content.Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_NOTIFICATION)
+            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
+            if (state.notifSoundUri.isNotBlank()) {
+                putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, android.net.Uri.parse(state.notifSoundUri))
+            }
+        }
+        soundLauncher.launch(intent)
+    }
+
+    private val soundLauncher = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { res ->
+        if (res.resultCode == RESULT_OK) {
+            val uri = res.data?.getParcelableExtra<android.net.Uri>(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            state.notifSoundUri = uri?.toString() ?: ""
+            state.save()
+            toast(if (uri == null) "Σιωπηλή" else "Ο ήχος αποθηκεύτηκε")
+        }
+    }
+
     private fun processPhoto(uri: Uri) {
         state.newDraft()
         if (state.apiKey.isBlank()) {

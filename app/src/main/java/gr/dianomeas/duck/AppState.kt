@@ -18,6 +18,7 @@ class AppState(private val context: Context) {
     var apiKey by mutableStateOf("")
     var mapsApiKey by mutableStateOf("")
     var notifSound by mutableStateOf(true)
+    var notifSoundUri by mutableStateOf("")
     var mapApp by mutableStateOf("waze")
     var darkMode by mutableStateOf(true)
     var storeLat by mutableStateOf<Double?>(null)
@@ -47,6 +48,7 @@ class AppState(private val context: Context) {
         apiKey = sp.getString("apiKey", "") ?: ""
         mapsApiKey = sp.getString("mapsApiKey", "") ?: ""
         notifSound = sp.getBoolean("notifSound", true)
+        notifSoundUri = sp.getString("notifSoundUri", "") ?: ""
         mapApp = sp.getString("mapApp", "waze") ?: "waze"
         darkMode = sp.getBoolean("dark_mode", true)
         storeLat = sp.getString("storeLat", null)?.toDoubleOrNull()
@@ -155,6 +157,7 @@ class AppState(private val context: Context) {
             .putString("apiKey", apiKey)
             .putString("mapsApiKey", mapsApiKey)
             .putBoolean("notifSound", notifSound)
+            .putString("notifSoundUri", notifSoundUri)
             .putString("mapApp", mapApp)
             .putBoolean("dark_mode", darkMode)
             .putString("storeLat", storeLat?.toString())

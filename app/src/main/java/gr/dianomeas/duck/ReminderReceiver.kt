@@ -14,6 +14,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
         val sp = context.getSharedPreferences("duck", Context.MODE_PRIVATE)
         val sound = sp.getBoolean("notifSound", true)
+        val soundUri = sp.getString("notifSoundUri", "") ?: ""
 
         Notifier.ensureChannel(context)
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -25,6 +26,8 @@ class ReminderReceiver : BroadcastReceiver() {
             .setAutoCancel(true)
         if (!sound) {
             builder.setSilent(true)
+        } else if (soundUri.isNotBlank()) {
+            builder.setSound(android.net.Uri.parse(soundUri))
         }
         nm.notify(id, builder.build())
     }
