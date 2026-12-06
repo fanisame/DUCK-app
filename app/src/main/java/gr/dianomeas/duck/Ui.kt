@@ -216,9 +216,13 @@ fun OrderCard(act: MainActivity, o: Order) {
     val ctx = LocalContext.current
     var confirm by remember { mutableStateOf(false) }
     
+    val cardColor = if (s.darkMode) CardBg else Color(0xFF4FC3F7) // ανοιχτό θαλασσί
+    val textColor = if (s.darkMode) Color.White else Color.White
+    val subColor = if (s.darkMode) Color.Gray else Color(0xFFE0F7FA)
+    
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = CardBg)
+        colors = CardDefaults.cardColors(containerColor = cardColor)
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -229,18 +233,22 @@ fun OrderCard(act: MainActivity, o: Order) {
                     o.name.ifBlank { "(χωρίς όνομα)" },
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
+                    color = textColor,
                     modifier = Modifier.weight(1f)
                 )
                 val t = if (o.type == "pickup") "📥" else "📦"
                 val p = when (o.priority) { "now" -> "⚡"; "end" -> "🏁"; else -> "" }
-                Text("$t$p ×${o.packages}", fontSize = 16.sp)
+                Text("$t$p ×${o.packages}", fontSize = 16.sp, color = textColor)
             }
             
             Spacer(Modifier.height(8.dp))
-            Text(o.address, fontSize = 15.sp)
-            Text(o.phone, color = Color.Gray, fontSize = 14.sp)
+            Text(o.address, fontSize = 15.sp, color = textColor)
+            Text(o.phone, color = subColor, fontSize = 14.sp)
+            if (o.scheduledTime.isNotBlank()) {
+                Text("⏰ ${o.scheduledTime}", color = Amber, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            }
             if (o.notes.isNotBlank()) {
-                Text(o.notes, color = Color.Gray, fontSize = 13.sp)
+                Text(o.notes, color = subColor, fontSize = 13.sp)
             }
             
             Spacer(Modifier.height(12.dp))
@@ -357,6 +365,15 @@ fun EditScreen(act: MainActivity) {
             value = d.notes,
             onValueChange = { v -> s.setDraft { it.copy(notes = v) } },
             label = { Text("Σημειώσεις") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        
+        OutlinedTextField(
+            value = d.scheduledTime,
+            onValueChange = { v -> s.setDraft { it.copy(scheduledTime = v) } },
+            label = { Text("Ώρα (HH:mm) — για ειδοποίηση") },
+            placeholder = { Text("π.χ. 15:00") },
+            singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
         
@@ -766,6 +783,15 @@ fun SettingsScreen(act: MainActivity) {
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
         )
+
+        Text("Ειδοποιήσεις", fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Ήχος ειδοποίησης", modifier = Modifier.weight(1f))
+            Switch(
+                checked = s.notifSound,
+                onCheckedChange = { s.notifSound = it; s.save() }
+            )
+        }
 
         Text("Χάρτης πλοήγησης", fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

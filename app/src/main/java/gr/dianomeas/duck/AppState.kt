@@ -17,6 +17,7 @@ class AppState(private val context: Context) {
     var customers by mutableStateOf(mapOf<String, Customer>())
     var apiKey by mutableStateOf("")
     var mapsApiKey by mutableStateOf("")
+    var notifSound by mutableStateOf(true)
     var mapApp by mutableStateOf("waze")
     var darkMode by mutableStateOf(true)
     var storeLat by mutableStateOf<Double?>(null)
@@ -45,6 +46,7 @@ class AppState(private val context: Context) {
     private fun load() {
         apiKey = sp.getString("apiKey", "") ?: ""
         mapsApiKey = sp.getString("mapsApiKey", "") ?: ""
+        notifSound = sp.getBoolean("notifSound", true)
         mapApp = sp.getString("mapApp", "waze") ?: "waze"
         darkMode = sp.getBoolean("dark_mode", true)
         storeLat = sp.getString("storeLat", null)?.toDoubleOrNull()
@@ -152,6 +154,7 @@ class AppState(private val context: Context) {
             .putString("customers", ca.toString())
             .putString("apiKey", apiKey)
             .putString("mapsApiKey", mapsApiKey)
+            .putBoolean("notifSound", notifSound)
             .putString("mapApp", mapApp)
             .putBoolean("dark_mode", darkMode)
             .putString("storeLat", storeLat?.toString())
@@ -262,6 +265,7 @@ class AppState(private val context: Context) {
         draft = null
         screen = "orders"
         save()
+        Notifier.schedule(context, d, 45) // ειδοποίηση 45 λεπτά πριν
         
         // Geocode address immediately so it appears on map
         if (d.address.isNotBlank()) {
