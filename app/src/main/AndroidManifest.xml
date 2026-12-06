@@ -20,9 +20,7 @@
         android:label="D.U.C.K."
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
-        <meta-data
-            android:name="com.google.android.geo.API_KEY"
-            android:value="AIzaSyCLy1haL_LfRB1XIdeMOEW57Ijt7GJsmk0" />
+        <!-- Google Maps API key is entered inside the app Settings -->
 
         <activity
             android:name=".MainActivity"

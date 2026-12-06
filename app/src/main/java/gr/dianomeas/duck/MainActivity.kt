@@ -91,6 +91,11 @@ class MainActivity : ComponentActivity() {
         setContent { DuckTheme(state.darkMode) { DuckApp(this) } }
     }
 
+    override fun onPause() {
+        super.onPause()
+        state.save()
+    }
+
     fun toast(m: String) {
         Toast.makeText(this, m, Toast.LENGTH_LONG).show()
     }
