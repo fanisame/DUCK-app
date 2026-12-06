@@ -357,6 +357,8 @@ class AppState(private val context: Context) {
         if (currentRouteId == id) currentRouteId = null
         saveRoutes()
     }
+
+    fun saveRoute(status: String = "active") {
         val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
         val id = currentRouteId ?: System.currentTimeMillis()
         val route = Route(id = id, date = date, status = status, orders = orders)
