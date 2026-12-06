@@ -649,6 +649,7 @@ fun StopScreen(act: MainActivity) {
     }
 }
 
+@Composable
 fun DoneScreen(act: MainActivity) {
     val s = act.state
     Column(
