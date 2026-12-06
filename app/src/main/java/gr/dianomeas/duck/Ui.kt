@@ -543,7 +543,7 @@ fun StopScreen(act: MainActivity) {
                 GoogleMap(
                     modifier = Modifier.fillMaxSize(),
                     cameraPositionState = cameraPositionState,
-                    properties = MapProperties(isMyLocationEnabled = true),
+                    properties = MapProperties(isMyLocationEnabled = false),
                     uiSettings = MapUiSettings(
                         zoomControlsEnabled = false,
                         myLocationButtonEnabled = true,
@@ -751,7 +751,17 @@ fun SettingsScreen(act: MainActivity) {
         OutlinedTextField(
             value = s.apiKey,
             onValueChange = { s.apiKey = it.trim(); s.save() },
-            label = { Text("API key") },
+            label = { Text("API key AI") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Text("Κλειδί Google Maps (για ενσωματωμένο χάρτη)", fontWeight = FontWeight.Bold)
+        OutlinedTextField(
+            value = s.mapsApiKey,
+            onValueChange = { s.mapsApiKey = it.trim(); s.save() },
+            label = { Text("Maps API key") },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
@@ -1007,7 +1017,7 @@ fun MapScreen(act: MainActivity) {
         GoogleMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState,
-            properties = MapProperties(isMyLocationEnabled = true),
+            properties = MapProperties(isMyLocationEnabled = false),
             uiSettings = MapUiSettings(myLocationButtonEnabled = true, zoomControlsEnabled = true)
         ) {
             pins.forEach { (id, pin) ->

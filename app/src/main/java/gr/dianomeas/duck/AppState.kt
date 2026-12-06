@@ -16,6 +16,7 @@ class AppState(private val context: Context) {
     var orders by mutableStateOf(listOf<Order>())
     var customers by mutableStateOf(mapOf<String, Customer>())
     var apiKey by mutableStateOf("")
+    var mapsApiKey by mutableStateOf("")
     var mapApp by mutableStateOf("waze")
     var darkMode by mutableStateOf(true)
     var storeLat by mutableStateOf<Double?>(null)
@@ -43,6 +44,7 @@ class AppState(private val context: Context) {
 
     private fun load() {
         apiKey = sp.getString("apiKey", "") ?: ""
+        mapsApiKey = sp.getString("mapsApiKey", "") ?: ""
         mapApp = sp.getString("mapApp", "waze") ?: "waze"
         darkMode = sp.getBoolean("dark_mode", true)
         storeLat = sp.getString("storeLat", null)?.toDoubleOrNull()
@@ -149,6 +151,7 @@ class AppState(private val context: Context) {
             .putString("orders", oa.toString())
             .putString("customers", ca.toString())
             .putString("apiKey", apiKey)
+            .putString("mapsApiKey", mapsApiKey)
             .putString("mapApp", mapApp)
             .putBoolean("dark_mode", darkMode)
             .putString("storeLat", storeLat?.toString())

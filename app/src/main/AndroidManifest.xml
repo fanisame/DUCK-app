@@ -20,7 +20,10 @@
         android:label="D.U.C.K."
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
-        <!-- Google Maps API key is entered inside the app Settings -->
+        <!-- Google Maps API key — replace with your own key from Google Cloud Console -->
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="AIzaSyPLACEHOLDER_REPLACE_WITH_REAL_KEY" />
 
         <activity
             android:name=".MainActivity"
