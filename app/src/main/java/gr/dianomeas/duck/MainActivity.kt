@@ -88,6 +88,11 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         state = AppState(applicationContext)
         StreetLookup.load(this)
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1001)
+            }
+        }
         setContent { DuckTheme(state.darkMode) { DuckApp(this) } }
     }
 
@@ -150,8 +155,14 @@ class MainActivity : ComponentActivity() {
     private val soundLauncher = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { res ->
         if (res.resultCode == RESULT_OK) {
             val uri = res.data?.getParcelableExtra<android.net.Uri>(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            if (uri != null) {
+                try {
+                    contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                } catch (_: Exception) {}
+            }
             state.notifSoundUri = uri?.toString() ?: ""
             state.save()
+            Notifier.updateChannelSound(this, uri)
             toast(if (uri == null) "Σιωπηλή" else "Ο ήχος αποθηκεύτηκε")
         }
     }

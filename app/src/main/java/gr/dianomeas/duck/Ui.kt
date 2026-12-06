@@ -801,6 +801,12 @@ fun SettingsScreen(act: MainActivity) {
         if (s.notifSoundUri.isNotBlank()) {
             Text("Επιλεγμένος ήχος ενεργός", fontSize = 12.sp, color = Green)
         }
+        Button(
+            onClick = { Notifier.testNotification(act) },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Δοκιμή ειδοποίησης (άμεσα)")
+        }
 
         Text("Χάρτης πλοήγησης", fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

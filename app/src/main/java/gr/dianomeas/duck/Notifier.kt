@@ -22,6 +22,23 @@ object Notifier {
         }
     }
 
+    fun updateChannelSound(ctx: Context, uri: android.net.Uri?) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            nm.deleteNotificationChannel(CHANNEL_ID)
+            val ch = NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_HIGH)
+            ch.description = "Υπενθυμίσεις για παραλαβές και παραδόσεις"
+            if (uri != null) {
+                val attrs = android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                ch.setSound(uri, attrs)
+            }
+            nm.createNotificationChannel(ch)
+        }
+    }
+
     fun schedule(ctx: Context, order: Order, minutesBefore: Int = 45) {
         val time = order.scheduledTime.trim()
         if (time.length < 4 || !time.contains(":")) return
@@ -33,9 +50,11 @@ object Notifier {
             set(Calendar.HOUR_OF_DAY, hour)
             set(Calendar.MINUTE, minute)
             set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
             add(Calendar.MINUTE, -minutesBefore)
         }
-        if (cal.timeInMillis <= System.currentTimeMillis()) return // already passed
+        // Μόνο αν η ώρα είναι στο μέλλον (ίδια μέρα)
+        if (cal.timeInMillis <= System.currentTimeMillis()) return
 
         ensureChannel(ctx)
         val intent = Intent(ctx, ReminderReceiver::class.java).apply {
@@ -48,6 +67,27 @@ object Notifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && am.canScheduleExactAlarms()) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+            }
+        } catch (_: Exception) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.timeInMillis, pi)
+        }
+    }
+
+    fun testNotification(ctx: Context) {
+        ensureChannel(ctx)
+        // Άμεση ειδοποίηση για δοκιμή
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val builder = androidx.core.app.NotificationCompat.Builder(ctx, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Δοκιμή ειδοποίησης")
+            .setContentText("Η ειδοποίηση λειτουργεί!")
+            .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+        nm.notify(9999, builder.build())
     }
 }
