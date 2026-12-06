@@ -268,7 +268,7 @@ class AppState(private val context: Context) {
         draft = null
         screen = "orders"
         save()
-        Notifier.schedule(context, d, 45) // ειδοποίηση 45 λεπτά πριν
+        Notifier.schedule(context, d, 0) // ειδοποίηση ακριβώς στην ώρα που ορίστηκε
         
         // Geocode address immediately so it appears on map
         if (d.address.isNotBlank()) {
@@ -352,7 +352,11 @@ class AppState(private val context: Context) {
         return null
     }
 
-    fun saveRoute(status: String = "active") {
+    fun deleteRoute(id: Long) {
+        routes = routes.filter { it.id != id }
+        if (currentRouteId == id) currentRouteId = null
+        saveRoutes()
+    }
         val date = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
         val id = currentRouteId ?: System.currentTimeMillis()
         val route = Route(id = id, date = date, status = status, orders = orders)

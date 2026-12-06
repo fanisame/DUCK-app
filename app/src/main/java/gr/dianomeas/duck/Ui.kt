@@ -338,13 +338,14 @@ fun EditScreen(act: MainActivity) {
             modifier = Modifier.fillMaxWidth()
         )
         
-        // Street suggestions based on postal code (filterable)
+        // Street suggestions based on postal code (filterable by first letters)
         val zipClean = d.zip.filter { it.isDigit() }
         val allStreets = if (zipClean.length == 5) StreetLookup.streetsFor(zipClean) else emptyList()
         val typed = d.address.trim()
-        val suggestions = if (allStreets.isNotEmpty()) {
-            if (typed.isBlank()) allStreets.take(40)
-            else allStreets.filter { it.contains(typed, ignoreCase = true) }.take(40)
+        val suggestions = if (allStreets.isNotEmpty() && typed.length >= 2) {
+            allStreets.filter { it.contains(typed, ignoreCase = true) }.take(30)
+        } else if (allStreets.isNotEmpty() && typed.isBlank()) {
+            allStreets.take(20)
         } else emptyList()
         if (suggestions.isNotEmpty()) {
             Card(modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp)) {
@@ -368,14 +369,61 @@ fun EditScreen(act: MainActivity) {
             modifier = Modifier.fillMaxWidth()
         )
         
-        OutlinedTextField(
-            value = d.scheduledTime,
-            onValueChange = { v -> s.setDraft { it.copy(scheduledTime = v) } },
-            label = { Text("Ώρα (HH:mm) — για ειδοποίηση") },
-            placeholder = { Text("π.χ. 15:00") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
+        // Dropdown for time (hour + minute)
+        var hourExpanded by remember { mutableStateOf(false) }
+        var minExpanded by remember { mutableStateOf(false) }
+        val hours = (0..23).map { it.toString().padStart(2, '0') }
+        val minutes = (0..59).map { it.toString().padStart(2, '0') }
+        val currentHour = d.scheduledTime.split(":").getOrNull(0)?.padStart(2, '0') ?: ""
+        val currentMin = d.scheduledTime.split(":").getOrNull(1)?.padStart(2, '0') ?: ""
+        
+        Text("Ώρα ειδοποίησης (ίδια μέρα)", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                OutlinedTextField(
+                    value = currentHour.ifBlank { "--" },
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Ώρα") },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = false
+                )
+                Box(Modifier.matchParentSize().clickable { hourExpanded = true })
+                DropdownMenu(expanded = hourExpanded, onDismissRequest = { hourExpanded = false }) {
+                    hours.forEach { h ->
+                        DropdownMenuItem(text = { Text(h) }, onClick = {
+                            val m = currentMin.ifBlank { "00" }
+                            s.setDraft { it.copy(scheduledTime = "$h:$m") }
+                            hourExpanded = false
+                        })
+                    }
+                }
+            }
+            Text(":", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Box(Modifier.weight(1f)) {
+                OutlinedTextField(
+                    value = currentMin.ifBlank { "--" },
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Λεπτά") },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = false
+                )
+                Box(Modifier.matchParentSize().clickable { minExpanded = true })
+                DropdownMenu(expanded = minExpanded, onDismissRequest = { minExpanded = false }) {
+                    minutes.forEach { m ->
+                        DropdownMenuItem(text = { Text(m) }, onClick = {
+                            val h = currentHour.ifBlank { "00" }
+                            s.setDraft { it.copy(scheduledTime = "$h:$m") }
+                            minExpanded = false
+                        })
+                    }
+                }
+            }
+        }
+        if (d.scheduledTime.isNotBlank()) {
+            Text("Ειδοποίηση στις ${d.scheduledTime}", color = Amber, fontSize = 13.sp)
+        }
         
         OutlinedTextField(
             value = d.pkgPos,
@@ -921,16 +969,18 @@ fun HistoryScreen(act: MainActivity) {
                     val route = filtered[idx]
                     Card(
                         colors = CardDefaults.cardColors(containerColor = CardBg),
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            s.pendingRoute = route
-                        }
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
+                            Column(Modifier.weight(1f).clickable { s.pendingRoute = route }) {
                                 Text(route.date, fontWeight = FontWeight.Bold, color = Amber)
                                 Text("${route.orders.size} παραγγελίες", fontSize = 13.sp)
                             }
                             Text(route.status, color = if (route.status == "completed") Green else Color.Gray, fontSize = 12.sp)
+                            Spacer(Modifier.width(8.dp))
+                            IconButton(onClick = { s.deleteRoute(route.id) }) {
+                                Icon(Icons.Default.Delete, contentDescription = "Διαγραφή", tint = Color(0xFFEF5350))
+                            }
                         }
                     }
                 }

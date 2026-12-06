@@ -39,7 +39,7 @@ object Notifier {
         }
     }
 
-    fun schedule(ctx: Context, order: Order, minutesBefore: Int = 45) {
+    fun schedule(ctx: Context, order: Order, minutesBefore: Int = 0) {
         val time = order.scheduledTime.trim()
         if (time.length < 4 || !time.contains(":")) return
         val parts = time.split(":")
@@ -80,14 +80,36 @@ object Notifier {
 
     fun testNotification(ctx: Context) {
         ensureChannel(ctx)
-        // Άμεση ειδοποίηση για δοκιμή
+        // Άμεση ειδοποίηση
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val builder = androidx.core.app.NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("Δοκιμή ειδοποίησης")
-            .setContentText("Η ειδοποίηση λειτουργεί!")
+            .setContentText("Η ειδοποίηση λειτουργεί! Ήχος και καμπανάκι ενεργά.")
             .setPriority(androidx.core.app.NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
         nm.notify(9999, builder.build())
+
+        // Και προγραμματισμένη σε 8 δευτερόλεπτα για δοκιμή του Alarm
+        val intent = Intent(ctx, ReminderReceiver::class.java).apply {
+            putExtra("title", "Δοκιμή Alarm")
+            putExtra("body", "Αυτή η ειδοποίηση ήρθε από το AlarmManager")
+            putExtra("id", 9998)
+        }
+        val pi = PendingIntent.getBroadcast(
+            ctx, 9998, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val whenTime = System.currentTimeMillis() + 8000
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && am.canScheduleExactAlarms()) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenTime, pi)
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenTime, pi)
+            }
+        } catch (_: Exception) {
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenTime, pi)
+        }
     }
 }
