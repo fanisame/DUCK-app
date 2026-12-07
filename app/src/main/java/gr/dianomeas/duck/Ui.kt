@@ -552,6 +552,11 @@ fun StopScreen(act: MainActivity) {
             cameraPositionState.position = CameraPosition.fromLatLngZoom(
                 LatLng(pin.first, pin.second), 16f
             )
+        } else {
+            // Default view when no pin (Athens area)
+            cameraPositionState.position = CameraPosition.fromLatLngZoom(
+                LatLng(37.9838, 23.7275), 12f
+            )
         }
     }
 
@@ -600,11 +605,11 @@ fun StopScreen(act: MainActivity) {
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(240.dp),
+                .height(260.dp),
             shape = RoundedCornerShape(16.dp),
             elevation = CardDefaults.cardElevation(4.dp)
         ) {
-            if (pin != null) {
+            Box(Modifier.fillMaxSize()) {
                 GoogleMap(
                     modifier = Modifier.fillMaxSize(),
                     cameraPositionState = cameraPositionState,
@@ -617,20 +622,63 @@ fun StopScreen(act: MainActivity) {
                         compassEnabled = true
                     )
                 ) {
-                    Marker(
-                        state = MarkerState(position = LatLng(pin.first, pin.second)),
-                        title = o.name.ifBlank { "Πελάτης" },
-                        snippet = o.address
-                    )
+                    if (pin != null) {
+                        Marker(
+                            state = MarkerState(position = LatLng(pin.first, pin.second)),
+                            title = o.name.ifBlank { "Πελάτης" },
+                            snippet = o.address
+                        )
+                    }
                 }
-            } else {
-                Box(
-                    modifier = Modifier.fillMaxSize().background(Color(0xFF2A2A2A)),
-                    contentAlignment = Alignment.Center
+                // Overlay when no pin
+                if (pin == null) {
+                    Box(
+                        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "Χωρίς αποθηκευμένο στίγμα\nΠλοήγηση με διεύθυνση",
+                            color = Color.White,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+                // Navigation buttons bottom-right (always available)
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text("Δεν υπάρχει αποθηκευμένο στίγμα", color = Color.Gray)
+                    FloatingActionButton(
+                        onClick = { openNav(act, "waze", o.address, pin) },
+                        containerColor = Color(0xFF33CCFF),
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Text("W", fontWeight = FontWeight.Bold, color = Color.Black)
+                    }
+                    FloatingActionButton(
+                        onClick = { openNav(act, "maps", o.address, pin) },
+                        containerColor = Color(0xFF4285F4),
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(Icons.Default.Navigation, contentDescription = "Google Maps", tint = Color.White)
+                    }
                 }
             }
+        }
+
+        // Dedicated navigation button
+        Button(
+            onClick = { openNav(act, s.mapApp, o.address, pin) },
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3))
+        ) {
+            Icon(Icons.Default.Navigation, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(if (pin != null) "Πλοήγηση (με στίγμα)" else "Πλοήγηση (με διεύθυνση)", fontSize = 16.sp)
         }
 
         Card(
