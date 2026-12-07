@@ -625,7 +625,7 @@ fun StopScreen(act: MainActivity) {
                 GoogleMap(
                     modifier = Modifier.fillMaxSize(),
                     cameraPositionState = cameraPositionState,
-                    properties = MapProperties(isMyLocationEnabled = false),
+                    properties = MapProperties(isMyLocationEnabled = true),
                     uiSettings = MapUiSettings(
                         zoomControlsEnabled = false,
                         myLocationButtonEnabled = true,
@@ -1249,7 +1249,7 @@ fun MapScreen(act: MainActivity) {
         GoogleMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState,
-            properties = MapProperties(isMyLocationEnabled = false),
+            properties = MapProperties(isMyLocationEnabled = true),
             uiSettings = MapUiSettings(myLocationButtonEnabled = true, zoomControlsEnabled = true)
         ) {
             pins.forEach { (id, pin) ->
