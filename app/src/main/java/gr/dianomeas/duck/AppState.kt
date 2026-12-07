@@ -36,6 +36,7 @@ class AppState(private val context: Context) {
     var currentRouteId by mutableStateOf<Long?>(null)
     var pendingRoute by mutableStateOf<Route?>(null)
     var computing by mutableStateOf(false)
+    var deliveredToday by mutableStateOf(setOf<Long>())
 
     init { 
         load()
@@ -319,8 +320,6 @@ class AppState(private val context: Context) {
             haversineKm(pin.first, pin.second, it.lat!!, it.lng!!) 
         }
     }
-
-    var deliveredToday by mutableStateOf(setOf<Long>())
 
     fun markDelivered(): Stop? {
         val st = route.getOrNull(routeIdx) ?: return null
