@@ -546,6 +546,18 @@ fun StopScreen(act: MainActivity) {
     val pin = s.pinFor(o)
     val cameraPositionState = rememberCameraPositionState()
     var near by remember { mutableStateOf(false) }
+    var showDeliverConfirm by remember { mutableStateOf(false) }
+    var showPhoto by remember { mutableStateOf(false) }
+
+    // Load package photo thumbnail
+    val pkgBitmap = remember(o.pkgPhoto) {
+        if (o.pkgPhoto.isNotBlank()) {
+            try {
+                val f = java.io.File(o.pkgPhoto)
+                if (f.exists()) android.graphics.BitmapFactory.decodeFile(f.absolutePath) else null
+            } catch (_: Exception) { null }
+        } else null
+    }
 
     LaunchedEffect(pin) {
         if (pin != null) {
@@ -702,6 +714,24 @@ fun StopScreen(act: MainActivity) {
             }
         }
 
+        // Package photo thumbnail
+        if (pkgBitmap != null) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(160.dp)
+                    .clickable { showPhoto = true },
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Image(
+                    bitmap = pkgBitmap.asImageBitmap(),
+                    contentDescription = "Φωτογραφία πακέτου",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                )
+            }
+        }
+
         Button(
             onClick = { dial(ctx, o.phone) },
             modifier = Modifier.fillMaxWidth().height(56.dp),
@@ -737,15 +767,63 @@ fun StopScreen(act: MainActivity) {
             Text("Καταχώρηση στίγματος" + if (s.hasPin(o)) "  ✓" else "")
         }
 
-        Button(
-            onClick = { s.markDelivered() },
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Green)
-        ) {
-            Icon(Icons.Default.Check, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("Παραδόθηκε", fontSize = 17.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (s.routeIdx > 0) {
+                OutlinedButton(
+                    onClick = { s.undoLastDelivery(); act.toast("Επιστροφή στην προηγούμενη") },
+                    modifier = Modifier.weight(1f).height(56.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = null)
+                    Spacer(Modifier.width(4.dp))
+                    Text("Προηγούμενη")
+                }
+            }
+            Button(
+                onClick = { showDeliverConfirm = true },
+                modifier = Modifier.weight(if (s.routeIdx > 0) 1.5f else 1f).height(56.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Green)
+            ) {
+                Icon(Icons.Default.Check, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Παραδόθηκε", fontSize = 17.sp)
+            }
+        }
+
+        if (showDeliverConfirm) {
+            AlertDialog(
+                onDismissRequest = { showDeliverConfirm = false },
+                title = { Text("Επιβεβαίωση") },
+                text = { Text("Σίγουρα παραδόθηκε η παραγγελία;") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showDeliverConfirm = false
+                        s.markDelivered()
+                    }) { Text("Ναι, παραδόθηκε") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeliverConfirm = false }) { Text("Άκυρο") }
+                }
+            )
+        }
+
+        if (showPhoto && pkgBitmap != null) {
+            AlertDialog(
+                onDismissRequest = { showPhoto = false },
+                text = {
+                    Image(
+                        bitmap = pkgBitmap.asImageBitmap(),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxWidth().height(300.dp),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Fit
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { showPhoto = false }) { Text("Κλείσιμο") }
+                }
+            )
+        }
         }
 
         OutlinedButton(
@@ -988,6 +1066,22 @@ fun HistoryScreen(act: MainActivity) {
     
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("Ιστορικό Δρομολογίων", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        
+        // Daily summary
+        val (pickups, deliveries, stops) = s.dailySummary()
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Amber.copy(alpha = 0.15f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Σήμερα", fontWeight = FontWeight.Bold, color = Amber)
+                Spacer(Modifier.height(4.dp))
+                Text("Παραλαβές: $pickups", fontSize = 15.sp)
+                Text("Παραδόσεις: $deliveries", fontSize = 15.sp)
+                Text("Σύνολο στάσεων: $stops", fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            }
+        }
         Spacer(Modifier.height(12.dp))
         
         OutlinedTextField(

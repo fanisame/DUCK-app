@@ -320,23 +320,24 @@ class AppState(private val context: Context) {
         }
     }
 
+    var deliveredToday by mutableStateOf(setOf<Long>())
+
     fun markDelivered(): Stop? {
         val st = route.getOrNull(routeIdx) ?: return null
-        orders = orders.filter { it.id != st.order.id }
+        deliveredToday = deliveredToday + st.order.id
+        orders = orders.filter { it.id != st.order.id && !deliveredToday.contains(it.id) }
         routeIdx += 1
         save()
         
         // Update the saved route so completed orders don't come back
         if (currentRouteId != null) {
             if (orders.isEmpty()) {
-                // All done - mark route as completed
                 routes = routes.map { 
                     if (it.id == currentRouteId) it.copy(status = "completed", orders = emptyList()) 
                     else it 
                 }
                 currentRouteId = null
             } else {
-                // Still active - update remaining orders
                 routes = routes.map { 
                     if (it.id == currentRouteId) it.copy(orders = orders) 
                     else it 
@@ -350,6 +351,40 @@ class AppState(private val context: Context) {
         routeIdx = 0
         screen = "done"
         return null
+    }
+
+    fun undoLastDelivery() {
+        if (routeIdx > 0) {
+            routeIdx -= 1
+            val prev = route.getOrNull(routeIdx)
+            if (prev != null) {
+                deliveredToday = deliveredToday - prev.order.id
+                if (orders.none { it.id == prev.order.id }) {
+                    orders = listOf(prev.order) + orders
+                }
+                save()
+                if (currentRouteId != null) {
+                    routes = routes.map { 
+                        if (it.id == currentRouteId) it.copy(orders = orders) else it 
+                    }
+                    saveRoutes()
+                }
+            }
+        }
+    }
+
+    fun dailySummary(): Triple<Int, Int, Int> {
+        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+        val todays = routes.filter { it.date == today }
+        var pickups = 0
+        var deliveries = 0
+        todays.forEach { r ->
+            r.orders.forEach { o ->
+                if (o.type == "pickup") pickups++ else deliveries++
+            }
+        }
+        val stops = pickups + deliveries
+        return Triple(pickups, deliveries, stops)
     }
 
     fun deleteRoute(id: Long) {

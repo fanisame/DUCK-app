@@ -189,8 +189,9 @@ class MainActivity : ComponentActivity() {
 
     // ---------- Διαδρομή ----------
     fun computeRoute() {
-        if (state.orders.isEmpty()) {
-            toast("Δεν υπάρχουν παραγγελίες.")
+        val pending = state.orders.filter { !state.deliveredToday.contains(it.id) }
+        if (pending.isEmpty()) {
+            toast("Δεν υπάρχουν εκκρεμείς παραγγελίες.")
             return
         }
         state.computing = true
@@ -198,7 +199,7 @@ class MainActivity : ComponentActivity() {
         val storeLn = state.storeLng
         // Fast path: use store location immediately if available
         if (storeLa != null && storeLn != null) {
-            val (r, km) = buildRoute(state.orders, state.customers, storeLa, storeLn)
+            val (r, km) = buildRoute(pending, state.customers, storeLa, storeLn)
             state.route = r
             state.routeKm = km
             state.routeIdx = 0
@@ -210,7 +211,7 @@ class MainActivity : ComponentActivity() {
         }
         // Fallback to GPS
         val finish: (Double?, Double?) -> Unit = { la, ln ->
-            val (r, km) = buildRoute(state.orders, state.customers, la, ln)
+            val (r, km) = buildRoute(pending, state.customers, la, ln)
             state.route = r
             state.routeKm = km
             state.routeIdx = 0
