@@ -824,7 +824,6 @@ fun StopScreen(act: MainActivity) {
                 }
             )
         }
-        }
 
         OutlinedButton(
             onClick = { s.skipCurrent(); act.toast("Παραλείφθηκε") },
