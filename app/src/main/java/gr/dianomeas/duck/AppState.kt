@@ -16,9 +16,6 @@ class AppState(private val context: Context) {
     var orders by mutableStateOf(listOf<Order>())
     var customers by mutableStateOf(mapOf<String, Customer>())
     var apiKey by mutableStateOf("")
-    var mapsApiKey by mutableStateOf("")
-    var notifSound by mutableStateOf(true)
-    var notifSoundUri by mutableStateOf("")
     var mapApp by mutableStateOf("waze")
     var darkMode by mutableStateOf(true)
     var storeLat by mutableStateOf<Double?>(null)
@@ -36,7 +33,6 @@ class AppState(private val context: Context) {
     var currentRouteId by mutableStateOf<Long?>(null)
     var pendingRoute by mutableStateOf<Route?>(null)
     var computing by mutableStateOf(false)
-    var deliveredToday by mutableStateOf(setOf<Long>())
 
     init { 
         load()
@@ -47,9 +43,6 @@ class AppState(private val context: Context) {
 
     private fun load() {
         apiKey = sp.getString("apiKey", "") ?: ""
-        mapsApiKey = sp.getString("mapsApiKey", "") ?: ""
-        notifSound = sp.getBoolean("notifSound", true)
-        notifSoundUri = sp.getString("notifSoundUri", "") ?: ""
         mapApp = sp.getString("mapApp", "waze") ?: "waze"
         darkMode = sp.getBoolean("dark_mode", true)
         storeLat = sp.getString("storeLat", null)?.toDoubleOrNull()
@@ -156,9 +149,6 @@ class AppState(private val context: Context) {
             .putString("orders", oa.toString())
             .putString("customers", ca.toString())
             .putString("apiKey", apiKey)
-            .putString("mapsApiKey", mapsApiKey)
-            .putBoolean("notifSound", notifSound)
-            .putString("notifSoundUri", notifSoundUri)
             .putString("mapApp", mapApp)
             .putBoolean("dark_mode", darkMode)
             .putString("storeLat", storeLat?.toString())
@@ -262,6 +252,11 @@ class AppState(private val context: Context) {
 
     fun saveDraft(): Boolean {
         val d = draft ?: return false
+        if (d.zip.filter { it.isDigit() }.length != 5) {
+            aiStatus = "Η παραγγελία πρέπει να έχει Ταχυδρομικό Κώδικα (5 ψηφία)."
+            return false
+        }
+        val d = draft ?: return false
         if (d.name.isBlank() && d.phone.isBlank() && d.address.isBlank()) return false
         val ll = parseLL(draftLL)
         upsertCustomer(d.phone, d.name, d.address, ll?.first, ll?.second, persist = false)
@@ -269,7 +264,6 @@ class AppState(private val context: Context) {
         draft = null
         screen = "orders"
         save()
-        Notifier.schedule(context, d, 0) // ειδοποίηση ακριβώς στην ώρα που ορίστηκε
         
         // Geocode address immediately so it appears on map
         if (d.address.isNotBlank()) {
@@ -323,20 +317,21 @@ class AppState(private val context: Context) {
 
     fun markDelivered(): Stop? {
         val st = route.getOrNull(routeIdx) ?: return null
-        deliveredToday = deliveredToday + st.order.id
-        orders = orders.filter { it.id != st.order.id && !deliveredToday.contains(it.id) }
+        orders = orders.filter { it.id != st.order.id }
         routeIdx += 1
         save()
         
         // Update the saved route so completed orders don't come back
         if (currentRouteId != null) {
             if (orders.isEmpty()) {
+                // All done - mark route as completed
                 routes = routes.map { 
                     if (it.id == currentRouteId) it.copy(status = "completed", orders = emptyList()) 
                     else it 
                 }
                 currentRouteId = null
             } else {
+                // Still active - update remaining orders
                 routes = routes.map { 
                     if (it.id == currentRouteId) it.copy(orders = orders) 
                     else it 
@@ -350,46 +345,6 @@ class AppState(private val context: Context) {
         routeIdx = 0
         screen = "done"
         return null
-    }
-
-    fun undoLastDelivery() {
-        if (routeIdx > 0) {
-            routeIdx -= 1
-            val prev = route.getOrNull(routeIdx)
-            if (prev != null) {
-                deliveredToday = deliveredToday - prev.order.id
-                if (orders.none { it.id == prev.order.id }) {
-                    orders = listOf(prev.order) + orders
-                }
-                save()
-                if (currentRouteId != null) {
-                    routes = routes.map { 
-                        if (it.id == currentRouteId) it.copy(orders = orders) else it 
-                    }
-                    saveRoutes()
-                }
-            }
-        }
-    }
-
-    fun dailySummary(): Triple<Int, Int, Int> {
-        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-        val todays = routes.filter { it.date == today }
-        var pickups = 0
-        var deliveries = 0
-        todays.forEach { r ->
-            r.orders.forEach { o ->
-                if (o.type == "pickup") pickups++ else deliveries++
-            }
-        }
-        val stops = pickups + deliveries
-        return Triple(pickups, deliveries, stops)
-    }
-
-    fun deleteRoute(id: Long) {
-        routes = routes.filter { it.id != id }
-        if (currentRouteId == id) currentRouteId = null
-        saveRoutes()
     }
 
     fun saveRoute(status: String = "active") {

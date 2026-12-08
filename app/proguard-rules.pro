@@ -1,2 +1,1 @@
--keep class gr.dianomeas.duck.** { *; }
--dontwarn **
+# Add project specific ProGuard rules here.
