@@ -256,7 +256,6 @@ class AppState(private val context: Context) {
             aiStatus = "Η παραγγελία πρέπει να έχει Ταχυδρομικό Κώδικα (5 ψηφία)."
             return false
         }
-        val d = draft ?: return false
         if (d.name.isBlank() && d.phone.isBlank() && d.address.isBlank()) return false
         val ll = parseLL(draftLL)
         upsertCustomer(d.phone, d.name, d.address, ll?.first, ll?.second, persist = false)

@@ -53,4 +53,5 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("com.google.maps.android:maps-compose:6.2.1")
     implementation("com.google.android.gms:play-services-maps:19.0.0")
+    implementation("androidx.exifinterface:exifinterface:1.3.7")
 }
