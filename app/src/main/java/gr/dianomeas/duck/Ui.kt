@@ -450,8 +450,6 @@ fun RouteScreen(act: MainActivity) {
 }
 
 @Composable
-@Composable
-@Composable
 fun StopScreen(act: MainActivity) {
     val s = act.state
     val ctx = LocalContext.current
