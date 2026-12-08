@@ -121,7 +121,7 @@ fun DuckApp(act: MainActivity) {
 
 @Composable
 fun OrdersScreen(act: MainActivity) {
-    // NearbyPopup(act)
+    NearbyPopup(act)
     val s = act.state
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
