@@ -845,6 +845,17 @@ fun HistoryScreen(act: MainActivity) {
             ) {
                 Icon(Icons.Default.Upload, contentDescription = "Αποστολή", tint = Amber)
             }
+            IconButton(
+                onClick = {
+                    if (s.pendingRoute == null) {
+                        act.toast("Επίλεξε πρώτα ένα δρομολόγιο")
+                    } else {
+                        showLoadConfirm = true
+                    }
+                }
+            ) {
+                Icon(Icons.Default.Refresh, contentDescription = "Φόρτωση", tint = Amber)
+            }
             IconButton(onClick = { act.toast("Άνοιξε το CSV από Bluetooth/Email") }) {
                 Icon(Icons.Default.Download, contentDescription = "Φόρτωση", tint = Amber)
             }
@@ -872,23 +883,25 @@ fun HistoryScreen(act: MainActivity) {
             }
         }
         
-        val pending = s.pendingRoute
-        if (pending != null) {
+        var showLoadConfirm by remember { mutableStateOf(false) }
+        if (showLoadConfirm && s.pendingRoute != null) {
             AlertDialog(
-                onDismissRequest = { s.pendingRoute = null },
+                onDismissRequest = { showLoadConfirm = false },
                 title = { Text("Φόρτωση δρομολογίου;") },
-                text = { Text("Θέλεις να φορτώσεις αυτό το δρομολόγιο;") },
+                text = { Text("Θέλεις να φορτώσεις το επιλεγμένο δρομολόγιο;") },
                 confirmButton = {
                     TextButton(onClick = {
+                        val pending = s.pendingRoute!!
                         s.orders = pending.orders
                         s.currentRouteId = pending.id
                         s.pendingRoute = null
+                        showLoadConfirm = false
                         s.screen = "orders"
                         act.toast("Φορτώθηκε")
                     }) { Text("Φόρτωση") }
                 },
                 dismissButton = {
-                    TextButton(onClick = { s.pendingRoute = null }) { Text("Άκυρο") }
+                    TextButton(onClick = { showLoadConfirm = false }) { Text("Άκυρο") }
                 }
             )
         }
