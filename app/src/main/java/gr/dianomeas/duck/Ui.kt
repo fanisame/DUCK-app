@@ -568,7 +568,7 @@ fun StopScreen(act: MainActivity) {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Button(
-                onClick = { openNav(ctx, "waze", o.address, pin) },
+                onClick = { openNav(ctx, "waze", o.address, pins[o.id]) },
                 modifier = Modifier.weight(1f).height(56.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF33CCFF))
@@ -576,7 +576,7 @@ fun StopScreen(act: MainActivity) {
                 Text("Waze", fontWeight = FontWeight.Bold)
             }
             Button(
-                onClick = { openNav(ctx, "google", o.address, pin) },
+                onClick = { openNav(ctx, "google", o.address, pins[o.id]) },
                 modifier = Modifier.weight(1f).height(56.dp),
                 shape = RoundedCornerShape(12.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4285F4))
