@@ -95,7 +95,8 @@ class AppState(private val context: Context) {
                     type = o.optString("type", "delivery"),
                     priority = o.optString("priority", "auto"),
                     pkgPos = o.optString("pkgPos"),
-                    pkgPhoto = o.optString("pkgPhoto")
+                    pkgPhoto = o.optString("pkgPhoto"),
+                    scheduledTime = o.optString("scheduledTime")
                 )
                 Stop(
                     order = ord,
@@ -139,7 +140,7 @@ class AppState(private val context: Context) {
                 .put("id", o.id).put("name", o.name).put("phone", o.phone)
                 .put("address", o.address).put("zip", o.zip).put("notes", o.notes).put("packages", o.packages)
                 .put("type", o.type).put("priority", o.priority)
-                .put("pkgPos", o.pkgPos).put("pkgPhoto", o.pkgPhoto)
+                .put("pkgPos", o.pkgPos).put("pkgPhoto", o.pkgPhoto).put("scheduledTime", o.scheduledTime)
             if (st.lat != null) j.put("lat", st.lat)
             if (st.lng != null) j.put("lng", st.lng)
             if (st.km != null) j.put("km", st.km)
@@ -381,6 +382,7 @@ class AppState(private val context: Context) {
                 oo.put("priority", ord.priority)
                 oo.put("pkgPos", ord.pkgPos)
                 oo.put("pkgPhoto", ord.pkgPhoto)
+                oo.put("scheduledTime", ord.scheduledTime)
                 ordersArr.put(oo)
             }
             o.put("orders", ordersArr)
@@ -408,7 +410,8 @@ class AppState(private val context: Context) {
                         type = ord.optString("type", "delivery"),
                         priority = ord.optString("priority", "auto"),
                         pkgPos = ord.optString("pkgPos"),
-                        pkgPhoto = ord.optString("pkgPhoto")
+                        pkgPhoto = ord.optString("pkgPhoto"),
+                        scheduledTime = ord.optString("scheduledTime")
                     )
                 }
                 Route(

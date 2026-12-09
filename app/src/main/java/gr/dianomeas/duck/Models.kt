@@ -12,6 +12,7 @@ data class Order(
     val priority: String = "auto",   // now | auto | end
     val pkgPos: String = "",         // θέση στο φορτηγό
     val pkgPhoto: String = ""        // path φωτογραφίας πακέτου
+    val scheduledTime: String = ""   // HH:mm ή κενό
 )
 
 data class Customer(
