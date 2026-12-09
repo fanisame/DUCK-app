@@ -166,3 +166,8 @@ suspend fun geocodeAddress(ctx: Context, address: String): Pair<Double, Double>?
         null
     }
 }
+
+fun phoneKey(phone: String): String {
+    return phone.filter { it.isDigit() }
+}
+

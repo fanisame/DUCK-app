@@ -25,6 +25,16 @@ data class Customer(
 
 data class Stop(
     val order: Order,
-    val lat: Double,
-    val lng: Double
+    val lat: Double?,
+    val lng: Double?,
+    val km: Double? = null
+)
+
+data class Route(
+    val id: Long,
+    val date: String,
+    val status: String = "active",
+    val createdAt: Long = System.currentTimeMillis(),
+    val orders: List<Order> = emptyList(),
+    val km: Double = 0.0
 )
