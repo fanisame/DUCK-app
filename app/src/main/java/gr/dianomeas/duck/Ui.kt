@@ -822,8 +822,20 @@ fun HistoryScreen(act: MainActivity) {
         
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { exportCsv(ctx, s.routes) }, modifier = Modifier.weight(1f)) { Text("Αποστολή CSV") }
-            OutlinedButton(onClick = { act.toast("Για φόρτωση: άνοιξε το αρχείο CSV από το Bluetooth/Email και διάλεξε D.U.C.K.") }, modifier = Modifier.weight(1f)) { Text("Φόρτωση CSV") }
+            OutlinedButton(
+                onClick = { 
+                    val toSend = if (s.pendingRoute != null) listOf(s.pendingRoute!!) else s.routes
+                    exportCsv(ctx, toSend)
+                    act.toast(if (s.pendingRoute != null) "Αποστολή επιλεγμένου" else "Αποστολή όλων")
+                }, 
+                modifier = Modifier.weight(1f)
+            ) { Text("⬆") }
+            OutlinedButton(onClick = { act.toast("Άνοιξε το CSV από Bluetooth/Email και διάλεξε D.U.C.K.") }, modifier = Modifier.weight(1f)) { Text("⬇") }
+            OutlinedButton(onClick = { 
+                s.routes = emptyList()
+                s.save()
+                act.toast("Ιστορικό διαγράφηκε")
+            }, modifier = Modifier.weight(1f)) { Text("🗑") }
             Button(onClick = { s.screen = "orders" }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Amber)) { Text("Πίσω") }
         }
         
