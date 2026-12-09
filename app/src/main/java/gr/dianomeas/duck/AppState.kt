@@ -167,25 +167,23 @@ class AppState(private val context: Context) {
         return if (k.length >= 6) customers[k] else null
     }
 
-    fun pinFor(o: Order): Pair<Double, Double>? = pinOf(customers, o.phone)
+    fun pinFor(o: Order): Pair<Double, Double>? = null
 
-    fun hasPin(o: Order): Boolean = pinFor(o) != null
+    fun hasPin(o: Order): Boolean = false
 
     fun upsertCustomer(
         phone: String, name: String, address: String,
-        lat: Double?, lng: Double?, persist: Boolean = true
+        lat: Double? = null, lng: Double? = null, persist: Boolean = true
     ) {
         val k = phoneKey(phone)
         if (k.length < 6) return
         val old = customers[k]
-        val newLat = if (lat != null && lng != null) lat else old?.lat
-        val newLng = if (lat != null && lng != null) lng else old?.lng
         val c = Customer(
             phone = k,
             name = name.ifBlank { old?.name ?: "" },
             address = address.ifBlank { old?.address ?: "" },
-            lat = newLat,
-            lng = newLng
+            lat = null,
+            lng = null
         )
         customers = customers + Pair(k, c)
         if (persist) save()
@@ -206,8 +204,7 @@ class AppState(private val context: Context) {
 
     fun editOrder(o: Order) {
         draft = o
-        val pin = pinFor(o)
-        draftLL = if (pin != null) "${pin.first}, ${pin.second}" else ""
+        draftLL = ""
         aiStatus = ""
         screen = "edit"
     }

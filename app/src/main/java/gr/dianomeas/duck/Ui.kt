@@ -272,7 +272,7 @@ fun EditScreen(act: MainActivity) {
         val known = s.customerFor(d.phone)
         if (known != null) {
             Text(
-                if (known.lat != null) "✔ Στο πελατολόγιο (με στίγμα)" else "Στο πελατολόγιο (χωρίς στίγμα)",
+                "Στο πελατολόγιο",
                 color = Green,
                 fontWeight = FontWeight.Bold
             )
@@ -505,7 +505,7 @@ fun StopScreen(act: MainActivity) {
                     modifier = Modifier.fillMaxSize().background(Color(0xFF2A2A2A)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Δεν υπάρχει αποθηκευμένο στίγμα", color = Color.Gray)
+                    Text("Πλοήγηση με διεύθυνση", color = Color.Gray)
                 }
             }
         }
@@ -564,29 +564,6 @@ fun StopScreen(act: MainActivity) {
             }
         }
 
-        OutlinedButton(
-            onClick = {
-                if (phoneKey(o.phone).length < 6) {
-                    act.toast("Χωρίς τηλέφωνο δεν αποθηκεύεται στίγμα")
-                } else {
-                    act.requireLocation {
-                        getLocation(act) { p ->
-                            if (p == null) act.toast("Δεν βρέθηκε θέση")
-                            else {
-                                s.upsertCustomer(o.phone, o.name, o.address, p.first, p.second)
-                                act.toast("Το στίγμα αποθηκεύτηκε")
-                            }
-                        }
-                    }
-                }
-            },
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Icon(Icons.Default.LocationOn, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("Καταχώρηση στίγματος" + if (s.hasPin(o)) "  ✓" else "")
-        }
 
         Button(
             onClick = { s.markDelivered() },
@@ -678,7 +655,7 @@ fun CustomersScreen(act: MainActivity) {
                         Text(c.phone, color = Color.Gray, fontSize = 13.sp)
                     }
                     if (c.lat != null && c.lng != null) {
-                        TextButton(onClick = { openNav(act, s.mapApp, c.address, Pair(c.lat!!, c.lng!!)) }) { Text("🗺") }
+                        TextButton(onClick = { openNav(act, s.mapApp, c.address, null) }) { Text("🗺") }
                     }
                     TextButton(onClick = { del = c }, colors = ButtonDefaults.textButtonColors(contentColor = Color.Red)) { Text("🗑") }
                 }
