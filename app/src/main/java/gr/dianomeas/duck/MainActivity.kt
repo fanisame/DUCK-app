@@ -88,17 +88,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         state = AppState(applicationContext)
         StreetLookup.load(this)
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
-            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1001)
-            }
-        }
         setContent { DuckTheme(state.darkMode) { DuckApp(this) } }
-    }
-
-    override fun onPause() {
-        super.onPause()
-        state.save()
     }
 
     fun toast(m: String) {
@@ -140,33 +130,6 @@ class MainActivity : ComponentActivity() {
         galleryLauncher.launch("image/*")
     }
 
-    fun pickNotificationSound() {
-        val intent = android.content.Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_NOTIFICATION)
-            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-            putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true)
-            if (state.notifSoundUri.isNotBlank()) {
-                putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, android.net.Uri.parse(state.notifSoundUri))
-            }
-        }
-        soundLauncher.launch(intent)
-    }
-
-    private val soundLauncher = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { res ->
-        if (res.resultCode == RESULT_OK) {
-            val uri = res.data?.getParcelableExtra<android.net.Uri>(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
-            if (uri != null) {
-                try {
-                    contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                } catch (_: Exception) {}
-            }
-            state.notifSoundUri = uri?.toString() ?: ""
-            state.save()
-            Notifier.updateChannelSound(this, uri)
-            toast(if (uri == null) "Σιωπηλή" else "Ο ήχος αποθηκεύτηκε")
-        }
-    }
-
     private fun processPhoto(uri: Uri) {
         state.newDraft()
         if (state.apiKey.isBlank()) {
@@ -189,9 +152,8 @@ class MainActivity : ComponentActivity() {
 
     // ---------- Διαδρομή ----------
     fun computeRoute() {
-        val pending = state.orders.filter { !state.deliveredToday.contains(it.id) }
-        if (pending.isEmpty()) {
-            toast("Δεν υπάρχουν εκκρεμείς παραγγελίες.")
+        if (state.orders.isEmpty()) {
+            toast("Δεν υπάρχουν παραγγελίες.")
             return
         }
         state.computing = true
@@ -199,7 +161,7 @@ class MainActivity : ComponentActivity() {
         val storeLn = state.storeLng
         // Fast path: use store location immediately if available
         if (storeLa != null && storeLn != null) {
-            val (r, km) = buildRoute(pending, state.customers, storeLa, storeLn)
+            val (r, km) = buildRoute(state.orders, state.customers, storeLa, storeLn)
             state.route = r
             state.routeKm = km
             state.routeIdx = 0
@@ -211,7 +173,7 @@ class MainActivity : ComponentActivity() {
         }
         // Fallback to GPS
         val finish: (Double?, Double?) -> Unit = { la, ln ->
-            val (r, km) = buildRoute(pending, state.customers, la, ln)
+            val (r, km) = buildRoute(state.orders, state.customers, la, ln)
             state.route = r
             state.routeKm = km
             state.routeIdx = 0
