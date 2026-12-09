@@ -171,3 +171,12 @@ fun phoneKey(phone: String): String {
     return phone.filter { it.isDigit() }
 }
 
+
+fun parseLL(text: String): Pair<Double, Double>? {
+    val parts = text.split(",").map { it.trim() }
+    if (parts.size < 2) return null
+    val lat = parts[0].toDoubleOrNull() ?: return null
+    val lng = parts[1].toDoubleOrNull() ?: return null
+    return Pair(lat, lng)
+}
+
