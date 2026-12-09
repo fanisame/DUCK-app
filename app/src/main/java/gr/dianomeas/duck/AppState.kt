@@ -254,6 +254,8 @@ class AppState(private val context: Context) {
     fun saveDraft(): Boolean {
         val d = draft ?: return false
         if (d.name.isBlank() && d.phone.isBlank() && d.address.isBlank()) return false
+        val zipClean = d.zip.filter { it.isDigit() }
+        if (zipClean.length != 5) return false
         val ll = parseLL(draftLL)
         upsertCustomer(d.phone, d.name, d.address, ll?.first, ll?.second, persist = false)
         orders = if (orders.any { it.id == d.id }) orders.map { if (it.id == d.id) d else it } else orders + d

@@ -542,6 +542,28 @@ fun StopScreen(act: MainActivity) {
             Text("Κλήση πελάτη", fontSize = 17.sp)
         }
 
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Button(
+                onClick = { openNav(ctx, "waze", o.address, pin) },
+                modifier = Modifier.weight(1f).height(56.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF33CCFF))
+            ) {
+                Text("Waze", fontWeight = FontWeight.Bold)
+            }
+            Button(
+                onClick = { openNav(ctx, "google", o.address, pin) },
+                modifier = Modifier.weight(1f).height(56.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4285F4))
+            ) {
+                Text("Google Maps", fontWeight = FontWeight.Bold)
+            }
+        }
+
         OutlinedButton(
             onClick = {
                 if (phoneKey(o.phone).length < 6) {
