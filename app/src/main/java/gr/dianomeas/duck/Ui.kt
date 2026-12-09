@@ -803,9 +803,11 @@ fun HistoryScreen(act: MainActivity) {
                 items(filtered.size) { idx ->
                     val route = filtered[idx]
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = CardBg),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (s.pendingRoute?.id == route.id) Amber.copy(alpha = 0.25f) else CardBg
+                        ),
                         modifier = Modifier.fillMaxWidth().clickable {
-                            s.pendingRoute = route
+                            s.pendingRoute = if (s.pendingRoute?.id == route.id) null else route
                         }
                     ) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -820,23 +822,54 @@ fun HistoryScreen(act: MainActivity) {
             }
         }
         
-        Spacer(Modifier.height(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(
-                onClick = { 
-                    val toSend = if (s.pendingRoute != null) listOf(s.pendingRoute!!) else s.routes
-                    exportCsv(ctx, toSend)
-                    act.toast(if (s.pendingRoute != null) "Αποστολή επιλεγμένου" else "Αποστολή όλων")
-                }, 
-                modifier = Modifier.weight(1f)
-            ) { Text("⬆") }
-            OutlinedButton(onClick = { act.toast("Άνοιξε το CSV από Bluetooth/Email και διάλεξε D.U.C.K.") }, modifier = Modifier.weight(1f)) { Text("⬇") }
-            OutlinedButton(onClick = { 
-                s.routes = emptyList()
-                s.save()
-                act.toast("Ιστορικό διαγράφηκε")
-            }, modifier = Modifier.weight(1f)) { Text("🗑") }
-            Button(onClick = { s.screen = "orders" }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Amber)) { Text("Πίσω") }
+        // Top action bar
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(onClick = { s.screen = "orders" }) {
+                Icon(Icons.Default.ArrowBack, contentDescription = "Πίσω", tint = Amber)
+            }
+            Spacer(Modifier.weight(1f))
+            IconButton(
+                onClick = {
+                    val selected = s.pendingRoute
+                    if (selected == null) {
+                        act.toast("Επίλεξε πρώτα ένα δρομολόγιο")
+                    } else {
+                        exportCsv(ctx, listOf(selected))
+                        act.toast("Αποστολή επιλεγμένου")
+                    }
+                }
+            ) {
+                Icon(Icons.Default.Upload, contentDescription = "Αποστολή", tint = Amber)
+            }
+            IconButton(onClick = { act.toast("Άνοιξε το CSV από Bluetooth/Email") }) {
+                Icon(Icons.Default.Download, contentDescription = "Φόρτωση", tint = Amber)
+            }
+            var showDeleteConfirm by remember { mutableStateOf(false) }
+            IconButton(onClick = { showDeleteConfirm = true }) {
+                Icon(Icons.Default.Delete, contentDescription = "Διαγραφή", tint = Color(0xFFEF5350))
+            }
+            if (showDeleteConfirm) {
+                AlertDialog(
+                    onDismissRequest = { showDeleteConfirm = false },
+                    title = { Text("Διαγραφή ιστορικού;") },
+                    text = { Text("Θα διαγραφούν όλα τα δρομολόγια. Είσαι σίγουρος;") },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            s.routes = emptyList()
+                            s.save()
+                            showDeleteConfirm = false
+                            act.toast("Ιστορικό διαγράφηκε")
+                        }) { Text("Διαγραφή", color = Color(0xFFEF5350)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showDeleteConfirm = false }) { Text("Άκυρο") }
+                    }
+                )
+            }
         }
         
         val pending = s.pendingRoute
