@@ -458,7 +458,12 @@ fun StopScreen(act: MainActivity) {
         geocoding = true
         val newPins = mutableMapOf<Long, Pair<Double, Double>>()
         for (stop in s.route) {
-            val pin = geocodeAddress(ctx, stop.order.address)
+            val query = buildString {
+                append(stop.order.address)
+                if (stop.order.zip.isNotBlank()) append(", ").append(stop.order.zip)
+                append(", Ελλάδα")
+            }
+            val pin = geocodeAddress(ctx, query)
             if (pin != null) newPins[stop.order.id] = pin
         }
         pins = newPins
@@ -822,6 +827,9 @@ fun HistoryScreen(act: MainActivity) {
             }
         }
         
+
+        var showLoadConfirm by remember { mutableStateOf(false) }
+
         // Top action bar
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -883,7 +891,6 @@ fun HistoryScreen(act: MainActivity) {
             }
         }
         
-        var showLoadConfirm by remember { mutableStateOf(false) }
         if (showLoadConfirm && s.pendingRoute != null) {
             AlertDialog(
                 onDismissRequest = { showLoadConfirm = false },
@@ -965,7 +972,12 @@ fun MapScreen(act: MainActivity) {
         val newPins = mutableMapOf<Long, Pair<Double, Double>>()
         for ((i, o) in s.orders.withIndex()) {
             geoStatus = "Ψάχνω ${i+1}/${s.orders.size}: ${o.address.take(25)}..."
-            val pin = geocodeAddress(ctx, o.address)
+            val query = buildString {
+                append(o.address)
+                if (o.zip.isNotBlank()) append(", ").append(o.zip)
+                append(", Ελλάδα")
+            }
+            val pin = geocodeAddress(ctx, query)
             if (pin != null) newPins[o.id] = pin
         }
         pins = newPins

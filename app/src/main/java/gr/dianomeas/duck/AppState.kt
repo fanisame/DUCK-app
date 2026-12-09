@@ -263,7 +263,12 @@ class AppState(private val context: Context) {
         // Geocode address immediately so it appears on map
         if (d.address.isNotBlank()) {
             CoroutineScope(Dispatchers.IO).launch {
-                val pin = geocodeAddress(context, d.address)
+                val query = buildString {
+                    append(d.address)
+                    if (d.zip.isNotBlank()) append(", ").append(d.zip)
+                    append(", Ελλάδα")
+                }
+                val pin = geocodeAddress(context, query)
                 if (pin != null) {
                     val key = phoneKey(d.phone)
                     val existing = customers[key]
