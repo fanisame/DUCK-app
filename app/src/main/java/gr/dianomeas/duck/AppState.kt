@@ -309,7 +309,8 @@ class AppState(private val context: Context) {
     fun markDelivered(): Stop? {
         val st = route.getOrNull(routeIdx) ?: return null
         orders = orders.filter { it.id != st.order.id }
-        routeIdx += 1
+        route = route.filter { it.order.id != st.order.id }
+        routeIdx = routeIdx.coerceAtMost(route.size - 1).coerceAtLeast(0)
         save()
         
         // Update the saved route so completed orders don't come back
