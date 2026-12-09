@@ -450,13 +450,23 @@ fun StopScreen(act: MainActivity) {
     }
     
     val o = st.order
-    val pin = s.pinFor(o)
+    var pins by remember { mutableStateOf(mapOf<Long, Pair<Double, Double>>()) }
+    var geocoding by remember { mutableStateOf(true) }
     val cameraPositionState = rememberCameraPositionState()
 
-    LaunchedEffect(pin) {
-        if (pin != null) {
+    LaunchedEffect(s.route) {
+        geocoding = true
+        val newPins = mutableMapOf<Long, Pair<Double, Double>>()
+        for (stop in s.route) {
+            val pin = geocodeAddress(ctx, stop.order.address)
+            if (pin != null) newPins[stop.order.id] = pin
+        }
+        pins = newPins
+        geocoding = false
+        val currentPin = pins[o.id]
+        if (currentPin != null) {
             cameraPositionState.position = CameraPosition.fromLatLngZoom(
-                LatLng(pin.first, pin.second), 16f
+                LatLng(currentPin.first, currentPin.second), 15f
             )
         }
     }
@@ -477,35 +487,46 @@ fun StopScreen(act: MainActivity) {
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(240.dp),
+                .height(260.dp),
             shape = RoundedCornerShape(16.dp),
             elevation = CardDefaults.cardElevation(4.dp)
         ) {
-            if (pin != null) {
-                GoogleMap(
-                    modifier = Modifier.fillMaxSize(),
-                    cameraPositionState = cameraPositionState,
-                    properties = MapProperties(isMyLocationEnabled = true),
-                    uiSettings = MapUiSettings(
-                        zoomControlsEnabled = false,
-                        myLocationButtonEnabled = true,
-                        scrollGesturesEnabled = true,
-                        zoomGesturesEnabled = true,
-                        compassEnabled = true
-                    )
-                ) {
-                    Marker(
-                        state = MarkerState(position = LatLng(pin.first, pin.second)),
-                        title = o.name.ifBlank { "Πελάτης" },
-                        snippet = o.address
-                    )
-                }
-            } else {
-                Box(
-                    modifier = Modifier.fillMaxSize().background(Color(0xFF2A2A2A)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Πλοήγηση με διεύθυνση", color = Color.Gray)
+            Box(Modifier.fillMaxSize()) {
+                if (pins.isNotEmpty()) {
+                    GoogleMap(
+                        modifier = Modifier.fillMaxSize(),
+                        cameraPositionState = cameraPositionState,
+                        properties = MapProperties(isMyLocationEnabled = true),
+                        uiSettings = MapUiSettings(
+                            zoomControlsEnabled = true,
+                            myLocationButtonEnabled = true,
+                            scrollGesturesEnabled = true,
+                            zoomGesturesEnabled = true
+                        )
+                    ) {
+                        pins.forEach { (id, pin) ->
+                            val order = s.route.find { it.order.id == id }?.order
+                            if (order != null) {
+                                Marker(
+                                    state = MarkerState(position = LatLng(pin.first, pin.second)),
+                                    title = order.name.ifBlank { "Πελάτης" },
+                                    snippet = order.address,
+                                    icon = if (id == o.id) 
+                                        BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)
+                                    else 
+                                        BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_RED)
+                                )
+                            }
+                        }
+                    }
+                } else if (geocoding) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                } else {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Δεν βρέθηκαν θέσεις", color = Color.Gray)
+                    }
                 }
             }
         }
@@ -801,7 +822,8 @@ fun HistoryScreen(act: MainActivity) {
         
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { exportCsv(ctx, s.routes) }, modifier = Modifier.weight(1f)) { Text("CSV") }
+            OutlinedButton(onClick = { exportCsv(ctx, s.routes) }, modifier = Modifier.weight(1f)) { Text("Αποστολή CSV") }
+            OutlinedButton(onClick = { act.toast("Για φόρτωση: άνοιξε το αρχείο CSV από το Bluetooth/Email και διάλεξε D.U.C.K.") }, modifier = Modifier.weight(1f)) { Text("Φόρτωση CSV") }
             Button(onClick = { s.screen = "orders" }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Amber)) { Text("Πίσω") }
         }
         
@@ -835,7 +857,9 @@ fun exportCsv(ctx: android.content.Context, routes: List<Route>) {
             csv.append("${r.date},${o.name},${o.phone},${o.address},${o.type},${o.notes}\n")
         }
     }
-    val file = java.io.File(ctx.cacheDir, "history_${System.currentTimeMillis()}.csv")
+    val dir = java.io.File(ctx.cacheDir, "exports")
+    dir.mkdirs()
+    val file = java.io.File(dir, "history_${System.currentTimeMillis()}.csv")
     file.writeText(csv.toString())
     val uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.packageName + ".fileprovider", file)
     val intent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
@@ -843,7 +867,7 @@ fun exportCsv(ctx: android.content.Context, routes: List<Route>) {
         putExtra(android.content.Intent.EXTRA_STREAM, uri)
         addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    ctx.startActivity(android.content.Intent.createChooser(intent, "Εξαγωγή CSV"))
+    ctx.startActivity(android.content.Intent.createChooser(intent, "Αποστολή CSV (Bluetooth / Email)"))
 }
 
 
