@@ -4,6 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
@@ -206,6 +208,20 @@ fun OrderCard(act: MainActivity, o: Order) {
                 val t = if (o.type == "pickup") "📥" else "📦"
                 val p = when (o.priority) { "now" -> "⚡"; "end" -> "🏁"; else -> "" }
                 Text("$t$p ×${o.packages}", fontSize = 16.sp)
+                if (o.pkgPhoto.isNotBlank()) {
+                    Spacer(Modifier.width(8.dp))
+                    val bmp = remember(o.pkgPhoto) {
+                        try { android.graphics.BitmapFactory.decodeFile(o.pkgPhoto) } catch (e: Exception) { null }
+                    }
+                    if (bmp != null) {
+                        Image(
+                            bitmap = bmp.asImageBitmap(),
+                            contentDescription = "Φωτογραφία πακέτου",
+                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
             }
             
             Spacer(Modifier.height(8.dp))
