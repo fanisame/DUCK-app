@@ -299,16 +299,7 @@ class AppState(private val context: Context) {
         save()
     }
 
-    fun nearbyOnFoot(radiusMeters: Double = 100.0): List<Stop> {
-        val current = route.getOrNull(routeIdx) ?: return emptyList()
-        val pin = current.lat?.let { la -> current.lng?.let { ln -> Pair(la, ln) } } ?: return emptyList()
-        return route.filter { st ->
-            st.lat != null && st.lng != null &&
-            haversineKm(pin.first, pin.second, st.lat!!, st.lng!!) * 1000 <= radiusMeters
-        }.sortedBy { 
-            haversineKm(pin.first, pin.second, it.lat!!, it.lng!!) 
-        }
-    }
+    fun nearbyOnFoot(radiusMeters: Double = 100.0): List<Stop> = emptyList()
 
     fun markDelivered(): Stop? {
         val st = route.getOrNull(routeIdx) ?: return null
