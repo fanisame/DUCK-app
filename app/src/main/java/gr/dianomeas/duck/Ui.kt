@@ -4,8 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import coil.compose.AsyncImage
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
@@ -69,8 +67,8 @@ fun DuckTheme(dark: Boolean = true, content: @Composable () -> Unit) {
             primary = Color(0xFF1976D2),
             onPrimary = Color.White,
             secondary = Green,
-            background = Color(0xFFFAFAFA),
-            surface = Color.White,
+            background = Color(0xFFF5F0E6), // απαλό μπεζ
+            surface = Color(0xFFFFFBF5),
             onBackground = Color.Black,
             onSurface = Color.Black,
             surfaceVariant = Color(0xFFEEEEEE),
@@ -102,16 +100,44 @@ fun DuckApp(act: MainActivity) {
                 }
             }
             if (s.screen !in listOf("edit", "done")) {
-                // Navigation buttons
+                // Industrial bottom navigation for main flow
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(if (s.darkMode) Color(0xFF1A1A1A) else Color(0xFF4A4A4A))
+                        .padding(vertical = 6.dp, horizontal = 4.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    CircularBtn(icon = Icons.Default.List, label = "Παραγγ.", color = if (s.screen == "orders") Amber else Color(0xFF555555), onClick = { s.screen = "orders" })
-                    CircularBtn(icon = Icons.Default.History, label = "Ιστορικό", color = if (s.screen == "history") Amber else Color(0xFF555555), onClick = { s.screen = "history" })
-                    CircularBtn(icon = Icons.Default.People, label = "Πελάτες", color = if (s.screen == "customers") Amber else Color(0xFF555555), onClick = { s.screen = "customers" })
-                    CircularBtn(icon = Icons.Default.Map, label = "Χάρτης", color = if (s.screen == "map") Amber else Color(0xFF555555), onClick = { s.screen = "map" })
-                    CircularBtn(icon = Icons.Default.Settings, label = "Ρυθμίσεις", color = if (s.screen == "settings") Amber else Color(0xFF555555), onClick = { s.screen = "settings" })
+                    IndustrialBtn(
+                        icon = Icons.Default.List,
+                        label = "Παραγγ.",
+                        selected = s.screen == "orders",
+                        onClick = { s.screen = "orders" }
+                    )
+                    IndustrialBtn(
+                        icon = Icons.Default.Route,
+                        label = "Δρομ.",
+                        selected = s.screen == "route",
+                        onClick = { if (s.route.isNotEmpty()) s.screen = "route" else act.toast("Δεν υπάρχει δρομολόγιο") }
+                    )
+                    IndustrialBtn(
+                        icon = Icons.Default.LocalShipping,
+                        label = "Παράδ.",
+                        selected = s.screen == "stop",
+                        onClick = { if (s.route.isNotEmpty()) s.screen = "stop" else act.toast("Δεν υπάρχει ενεργή στάση") }
+                    )
+                    IndustrialBtn(
+                        icon = Icons.Default.Map,
+                        label = "Χάρτης",
+                        selected = s.screen == "map",
+                        onClick = { s.screen = "map" }
+                    )
+                    IndustrialBtn(
+                        icon = Icons.Default.Settings,
+                        label = "Ρυθμ.",
+                        selected = s.screen == "settings",
+                        onClick = { s.screen = "settings" }
+                    )
                 }
             }
         }
@@ -121,7 +147,6 @@ fun DuckApp(act: MainActivity) {
 
 @Composable
 fun OrdersScreen(act: MainActivity) {
-    NearbyPopup(act)
     val s = act.state
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
@@ -191,9 +216,13 @@ fun OrderCard(act: MainActivity, o: Order) {
     val ctx = LocalContext.current
     var confirm by remember { mutableStateOf(false) }
     
+    val cardColor = if (s.darkMode) CardBg else Color(0xFF4FC3F7) // ανοιχτό θαλασσί
+    val textColor = if (s.darkMode) Color.White else Color.White
+    val subColor = if (s.darkMode) Color.Gray else Color(0xFFE0F7FA)
+    
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = CardBg)
+        colors = CardDefaults.cardColors(containerColor = cardColor)
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -204,18 +233,22 @@ fun OrderCard(act: MainActivity, o: Order) {
                     o.name.ifBlank { "(χωρίς όνομα)" },
                     fontWeight = FontWeight.Bold,
                     fontSize = 18.sp,
+                    color = textColor,
                     modifier = Modifier.weight(1f)
                 )
                 val t = if (o.type == "pickup") "📥" else "📦"
                 val p = when (o.priority) { "now" -> "⚡"; "end" -> "🏁"; else -> "" }
-                Text("$t$p ×${o.packages}", fontSize = 16.sp)
+                Text("$t$p ×${o.packages}", fontSize = 16.sp, color = textColor)
             }
             
             Spacer(Modifier.height(8.dp))
-            Text(o.address, fontSize = 15.sp)
-            Text(o.phone, color = Color.Gray, fontSize = 14.sp)
+            Text(o.address, fontSize = 15.sp, color = textColor)
+            Text(o.phone, color = subColor, fontSize = 14.sp)
+            if (o.scheduledTime.isNotBlank()) {
+                Text("⏰ ${o.scheduledTime}", color = Amber, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            }
             if (o.notes.isNotBlank()) {
-                Text(o.notes, color = Color.Gray, fontSize = 13.sp)
+                Text(o.notes, color = subColor, fontSize = 13.sp)
             }
             
             Spacer(Modifier.height(12.dp))
@@ -305,13 +338,14 @@ fun EditScreen(act: MainActivity) {
             modifier = Modifier.fillMaxWidth()
         )
         
-        // Street suggestions based on postal code (filterable)
+        // Street suggestions based on postal code (filterable by first letters)
         val zipClean = d.zip.filter { it.isDigit() }
         val allStreets = if (zipClean.length == 5) StreetLookup.streetsFor(zipClean) else emptyList()
         val typed = d.address.trim()
-        val suggestions = if (allStreets.isNotEmpty()) {
-            if (typed.isBlank()) allStreets.take(40)
-            else allStreets.filter { it.contains(typed, ignoreCase = true) }.take(40)
+        val suggestions = if (allStreets.isNotEmpty() && typed.length >= 2) {
+            allStreets.filter { it.contains(typed, ignoreCase = true) }.take(30)
+        } else if (allStreets.isNotEmpty() && typed.isBlank()) {
+            allStreets.take(20)
         } else emptyList()
         if (suggestions.isNotEmpty()) {
             Card(modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp)) {
@@ -335,6 +369,62 @@ fun EditScreen(act: MainActivity) {
             modifier = Modifier.fillMaxWidth()
         )
         
+        // Dropdown for time (hour + minute)
+        var hourExpanded by remember { mutableStateOf(false) }
+        var minExpanded by remember { mutableStateOf(false) }
+        val hours = (0..23).map { it.toString().padStart(2, '0') }
+        val minutes = (0..59).map { it.toString().padStart(2, '0') }
+        val currentHour = d.scheduledTime.split(":").getOrNull(0)?.padStart(2, '0') ?: ""
+        val currentMin = d.scheduledTime.split(":").getOrNull(1)?.padStart(2, '0') ?: ""
+        
+        Text("Ώρα ειδοποίησης (ίδια μέρα)", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) {
+                OutlinedTextField(
+                    value = currentHour.ifBlank { "--" },
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Ώρα") },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = false
+                )
+                Box(Modifier.matchParentSize().clickable { hourExpanded = true })
+                DropdownMenu(expanded = hourExpanded, onDismissRequest = { hourExpanded = false }) {
+                    hours.forEach { h ->
+                        DropdownMenuItem(text = { Text(h) }, onClick = {
+                            val m = currentMin.ifBlank { "00" }
+                            s.setDraft { it.copy(scheduledTime = "$h:$m") }
+                            hourExpanded = false
+                        })
+                    }
+                }
+            }
+            Text(":", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Box(Modifier.weight(1f)) {
+                OutlinedTextField(
+                    value = currentMin.ifBlank { "--" },
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Λεπτά") },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = false
+                )
+                Box(Modifier.matchParentSize().clickable { minExpanded = true })
+                DropdownMenu(expanded = minExpanded, onDismissRequest = { minExpanded = false }) {
+                    minutes.forEach { m ->
+                        DropdownMenuItem(text = { Text(m) }, onClick = {
+                            val h = currentHour.ifBlank { "00" }
+                            s.setDraft { it.copy(scheduledTime = "$h:$m") }
+                            minExpanded = false
+                        })
+                    }
+                }
+            }
+        }
+        if (d.scheduledTime.isNotBlank()) {
+            Text("Ειδοποίηση στις ${d.scheduledTime}", color = Amber, fontSize = 13.sp)
+        }
+        
         OutlinedTextField(
             value = d.pkgPos,
             onValueChange = { v -> s.setDraft { it.copy(pkgPos = v) } },
@@ -345,15 +435,7 @@ fun EditScreen(act: MainActivity) {
         
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { act.takePackagePhoto() }) { Text("📷 Φωτογραφία πακέτου") }
-            if (d.pkgPhoto.isNotBlank()) {
-                Text("✔", color = Green)
-                // Small thumbnail on the right
-                AsyncImage(
-                    model = d.pkgPhoto,
-                    contentDescription = null,
-                    modifier = Modifier.size(48.dp).clip(RoundedCornerShape(8.dp))
-                )
-            }
+            if (d.pkgPhoto.isNotBlank()) Text("✔", color = Green)
         }
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -463,12 +545,43 @@ fun StopScreen(act: MainActivity) {
     val o = st.order
     val pin = s.pinFor(o)
     val cameraPositionState = rememberCameraPositionState()
+    var near by remember { mutableStateOf(false) }
+    var showDeliverConfirm by remember { mutableStateOf(false) }
+    var showPhoto by remember { mutableStateOf(false) }
+
+    // Load package photo thumbnail
+    val pkgBitmap = remember(o.pkgPhoto) {
+        if (o.pkgPhoto.isNotBlank()) {
+            try {
+                val f = java.io.File(o.pkgPhoto)
+                if (f.exists()) android.graphics.BitmapFactory.decodeFile(f.absolutePath) else null
+            } catch (_: Exception) { null }
+        } else null
+    }
 
     LaunchedEffect(pin) {
         if (pin != null) {
             cameraPositionState.position = CameraPosition.fromLatLngZoom(
                 LatLng(pin.first, pin.second), 16f
             )
+        } else {
+            // Default view when no pin (Athens area)
+            cameraPositionState.position = CameraPosition.fromLatLngZoom(
+                LatLng(37.9838, 23.7275), 12f
+            )
+        }
+    }
+
+    // 100m proximity check
+    LaunchedEffect(pin, s.routeIdx) {
+        if (pin == null) return@LaunchedEffect
+        act.requireLocation {
+            getLocation(act) { loc ->
+                if (loc != null) {
+                    val distM = haversineKm(loc.first, loc.second, pin.first, pin.second) * 1000
+                    near = distM <= 100
+                }
+            }
         }
     }
 
@@ -485,18 +598,34 @@ fun StopScreen(act: MainActivity) {
             fontWeight = FontWeight.Bold
         )
 
+        if (near) {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Green.copy(alpha = 0.25f)),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    "📍 Έφτασες! (εντός 100μ)",
+                    modifier = Modifier.padding(12.dp),
+                    color = Green,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp
+                )
+            }
+        }
+
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(240.dp),
+                .height(260.dp),
             shape = RoundedCornerShape(16.dp),
             elevation = CardDefaults.cardElevation(4.dp)
         ) {
-            if (pin != null) {
+            Box(Modifier.fillMaxSize()) {
                 GoogleMap(
                     modifier = Modifier.fillMaxSize(),
                     cameraPositionState = cameraPositionState,
-                    properties = MapProperties(isMyLocationEnabled = true),
+                    properties = MapProperties(isMyLocationEnabled = false),
                     uiSettings = MapUiSettings(
                         zoomControlsEnabled = false,
                         myLocationButtonEnabled = true,
@@ -505,20 +634,63 @@ fun StopScreen(act: MainActivity) {
                         compassEnabled = true
                     )
                 ) {
-                    Marker(
-                        state = MarkerState(position = LatLng(pin.first, pin.second)),
-                        title = o.name.ifBlank { "Πελάτης" },
-                        snippet = o.address
-                    )
+                    if (pin != null) {
+                        Marker(
+                            state = MarkerState(position = LatLng(pin.first, pin.second)),
+                            title = o.name.ifBlank { "Πελάτης" },
+                            snippet = o.address
+                        )
+                    }
                 }
-            } else {
-                Box(
-                    modifier = Modifier.fillMaxSize().background(Color(0xFF2A2A2A)),
-                    contentAlignment = Alignment.Center
+                // Overlay when no pin
+                if (pin == null) {
+                    Box(
+                        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.45f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "Χωρίς αποθηκευμένο στίγμα\nΠλοήγηση με διεύθυνση",
+                            color = Color.White,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            fontSize = 14.sp
+                        )
+                    }
+                }
+                // Navigation buttons bottom-right (always available)
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text("Δεν υπάρχει αποθηκευμένο στίγμα", color = Color.Gray)
+                    FloatingActionButton(
+                        onClick = { openNav(act, "waze", o.address, pin) },
+                        containerColor = Color(0xFF33CCFF),
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Text("W", fontWeight = FontWeight.Bold, color = Color.Black)
+                    }
+                    FloatingActionButton(
+                        onClick = { openNav(act, "maps", o.address, pin) },
+                        containerColor = Color(0xFF4285F4),
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Icon(Icons.Default.Navigation, contentDescription = "Google Maps", tint = Color.White)
+                    }
                 }
             }
+        }
+
+        // Dedicated navigation button
+        Button(
+            onClick = { openNav(act, s.mapApp, o.address, pin) },
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2196F3))
+        ) {
+            Icon(Icons.Default.Navigation, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text(if (pin != null) "Πλοήγηση (με στίγμα)" else "Πλοήγηση (με διεύθυνση)", fontSize = 16.sp)
         }
 
         Card(
@@ -539,6 +711,24 @@ fun StopScreen(act: MainActivity) {
                 if (o.pkgPos.isNotBlank()) {
                     Text("Θέση: ${o.pkgPos}", color = Amber, fontWeight = FontWeight.Bold)
                 }
+            }
+        }
+
+        // Package photo thumbnail
+        if (pkgBitmap != null) {
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(160.dp)
+                    .clickable { showPhoto = true },
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Image(
+                    bitmap = pkgBitmap.asImageBitmap(),
+                    contentDescription = "Φωτογραφία πακέτου",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                )
             }
         }
 
@@ -577,23 +767,74 @@ fun StopScreen(act: MainActivity) {
             Text("Καταχώρηση στίγματος" + if (s.hasPin(o)) "  ✓" else "")
         }
 
-        Button(
-            onClick = { s.markDelivered() },
-            modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Green)
-        ) {
-            Icon(Icons.Default.Check, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text("Παραδόθηκε", fontSize = 17.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (s.routeIdx > 0) {
+                OutlinedButton(
+                    onClick = { s.undoLastDelivery(); act.toast("Επιστροφή στην προηγούμενη") },
+                    modifier = Modifier.weight(1f).height(56.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(Icons.Default.ArrowBack, contentDescription = null)
+                    Spacer(Modifier.width(4.dp))
+                    Text("Προηγούμενη")
+                }
+            }
+            Button(
+                onClick = { showDeliverConfirm = true },
+                modifier = Modifier.weight(if (s.routeIdx > 0) 1.5f else 1f).height(56.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Green)
+            ) {
+                Icon(Icons.Default.Check, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Παραδόθηκε", fontSize = 17.sp)
+            }
+        }
+
+        if (showDeliverConfirm) {
+            AlertDialog(
+                onDismissRequest = { showDeliverConfirm = false },
+                title = { Text("Επιβεβαίωση") },
+                text = { Text("Σίγουρα παραδόθηκε η παραγγελία;") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        showDeliverConfirm = false
+                        s.markDelivered()
+                    }) { Text("Ναι, παραδόθηκε") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showDeliverConfirm = false }) { Text("Άκυρο") }
+                }
+            )
+        }
+
+        if (showPhoto && pkgBitmap != null) {
+            AlertDialog(
+                onDismissRequest = { showPhoto = false },
+                text = {
+                    Image(
+                        bitmap = pkgBitmap.asImageBitmap(),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxWidth().height(300.dp),
+                        contentScale = androidx.compose.ui.layout.ContentScale.Fit
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = { showPhoto = false }) { Text("Κλείσιμο") }
+                }
+            )
         }
 
         OutlinedButton(
             onClick = { s.skipCurrent(); act.toast("Παραλείφθηκε") },
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            shape = RoundedCornerShape(12.dp)
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            shape = RoundedCornerShape(12.dp),
+            border = androidx.compose.foundation.BorderStroke(1.5.dp, Amber),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Amber)
         ) {
-            Text("Παράβλεψη → Επόμενη")
+            Icon(Icons.Default.SkipNext, contentDescription = null)
+            Spacer(Modifier.width(8.dp))
+            Text("Παράλειψη παραγγελίας", fontSize = 16.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -700,15 +941,73 @@ fun SettingsScreen(act: MainActivity) {
         OutlinedTextField(
             value = s.apiKey,
             onValueChange = { s.apiKey = it.trim(); s.save() },
-            label = { Text("API key") },
+            label = { Text("API key AI") },
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             modifier = Modifier.fillMaxWidth()
         )
 
+        Text("Κλειδί Google Maps (για ενσωματωμένο χάρτη)", fontWeight = FontWeight.Bold)
+        OutlinedTextField(
+            value = s.mapsApiKey,
+            onValueChange = { s.mapsApiKey = it.trim(); s.save() },
+            label = { Text("Maps API key") },
+            singleLine = true,
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Text("Ειδοποιήσεις", fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Ήχος ειδοποίησης", modifier = Modifier.weight(1f))
+            Switch(
+                checked = s.notifSound,
+                onCheckedChange = { s.notifSound = it; s.save() }
+            )
+        }
+        OutlinedButton(
+            onClick = { act.pickNotificationSound() },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (s.notifSoundUri.isBlank()) "Επιλογή ήχου" else "Αλλαγή ήχου")
+        }
+        if (s.notifSoundUri.isNotBlank()) {
+            Text("Επιλεγμένος ήχος ενεργός", fontSize = 12.sp, color = Green)
+        }
+        Button(
+            onClick = { Notifier.testNotification(act) },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Δοκιμή ειδοποίησης (άμεσα)")
+        }
+
         Text("Χάρτης πλοήγησης", fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(selected = true, onClick = { }, label = { Text("Χάρτης ενσωματωμένος") })
+        }
+
+        Text("Δεδομένα", fontWeight = FontWeight.Bold)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(
+                onClick = { s.screen = "history" },
+                modifier = Modifier.weight(1f).height(52.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A))
+            ) {
+                Icon(Icons.Default.History, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text("Ιστορικό")
+            }
+            Button(
+                onClick = { s.screen = "customers" },
+                modifier = Modifier.weight(1f).height(52.dp),
+                shape = RoundedCornerShape(12.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2A2A2A))
+            ) {
+                Icon(Icons.Default.People, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text("Πελάτες")
+            }
         }
 
         Text("Εμφάνιση", fontWeight = FontWeight.Bold)
@@ -766,6 +1065,22 @@ fun HistoryScreen(act: MainActivity) {
     
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("Ιστορικό Δρομολογίων", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(8.dp))
+        
+        // Daily summary
+        val (pickups, deliveries, stops) = s.dailySummary()
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Amber.copy(alpha = 0.15f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(Modifier.padding(12.dp)) {
+                Text("Σήμερα", fontWeight = FontWeight.Bold, color = Amber)
+                Spacer(Modifier.height(4.dp))
+                Text("Παραλαβές: $pickups", fontSize = 15.sp)
+                Text("Παραδόσεις: $deliveries", fontSize = 15.sp)
+                Text("Σύνολο στάσεων: $stops", fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            }
+        }
         Spacer(Modifier.height(12.dp))
         
         OutlinedTextField(
@@ -795,16 +1110,18 @@ fun HistoryScreen(act: MainActivity) {
                     val route = filtered[idx]
                     Card(
                         colors = CardDefaults.cardColors(containerColor = CardBg),
-                        modifier = Modifier.fillMaxWidth().clickable {
-                            s.pendingRoute = route
-                        }
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
+                            Column(Modifier.weight(1f).clickable { s.pendingRoute = route }) {
                                 Text(route.date, fontWeight = FontWeight.Bold, color = Amber)
                                 Text("${route.orders.size} παραγγελίες", fontSize = 13.sp)
                             }
                             Text(route.status, color = if (route.status == "completed") Green else Color.Gray, fontSize = 12.sp)
+                            Spacer(Modifier.width(8.dp))
+                            IconButton(onClick = { s.deleteRoute(route.id) }) {
+                                Icon(Icons.Default.Delete, contentDescription = "Διαγραφή", tint = Color(0xFFEF5350))
+                            }
                         }
                     }
                 }
@@ -860,6 +1177,31 @@ fun exportCsv(ctx: android.content.Context, routes: List<Route>) {
 
 
 @Composable
+fun IndustrialBtn(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val bg = if (selected) Amber else Color(0xFF2A2A2A)
+    val border = if (selected) Amber else Color(0xFF444444)
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        OutlinedButton(
+            onClick = onClick,
+            modifier = Modifier.size(56.dp),
+            shape = RoundedCornerShape(12.dp),
+            colors = ButtonDefaults.outlinedButtonColors(containerColor = bg),
+            border = androidx.compose.foundation.BorderStroke(1.5.dp, border),
+            contentPadding = PaddingValues(0.dp)
+        ) {
+            Icon(icon, contentDescription = label, tint = if (selected) Ink else Color.White, modifier = Modifier.size(26.dp))
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(label, fontSize = 10.sp, color = if (selected) Amber else Color.White, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
 fun CircularBtn(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, color: Color, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Button(
@@ -907,7 +1249,7 @@ fun MapScreen(act: MainActivity) {
         GoogleMap(
             modifier = Modifier.fillMaxSize(),
             cameraPositionState = cameraPositionState,
-            properties = MapProperties(isMyLocationEnabled = true),
+            properties = MapProperties(isMyLocationEnabled = false),
             uiSettings = MapUiSettings(myLocationButtonEnabled = true, zoomControlsEnabled = true)
         ) {
             pins.forEach { (id, pin) ->
@@ -980,38 +1322,5 @@ fun MapScreen(act: MainActivity) {
                 }
             }
         }
-    }
-}
-
-// Nearby orders popup
-@Composable
-fun NearbyPopup(act: MainActivity) {
-    val s = act.state
-    var show by remember { mutableStateOf(false) }
-    var nearby by remember { mutableStateOf(listOf<Customer>()) }
-    val radiusKm = 2.0 // configurable later
-
-    LaunchedEffect(s.orders, s.customers) {
-        // Simple check: if we have position and customers with lat/lng within radius
-        // For now, trigger manually or on screen enter
-        show = nearby.isNotEmpty()
-    }
-
-    if (show && nearby.isNotEmpty()) {
-        AlertDialog(
-            onDismissRequest = { show = false },
-            title = { Text("Κοντινές παραγγελίες") },
-            text = {
-                Column {
-                    Text("Βρέθηκαν ${nearby.size} γνωστοί πελάτες κοντά σου (ακτίνα ${radiusKm.toInt()} χλμ):")
-                    nearby.take(5).forEach { c ->
-                        Text("• ${c.name.ifBlank { "Πελάτης" }} – ${c.address}")
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { show = false }) { Text("Κλείσιμο") }
-            }
-        )
     }
 }

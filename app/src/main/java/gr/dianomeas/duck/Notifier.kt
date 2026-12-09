@@ -53,6 +53,7 @@ object Notifier {
             set(Calendar.MILLISECOND, 0)
             add(Calendar.MINUTE, -minutesBefore)
         }
+        // Μόνο αν η ώρα είναι στο μέλλον (ίδια μέρα)
         if (cal.timeInMillis <= System.currentTimeMillis()) return
 
         ensureChannel(ctx)
@@ -79,6 +80,7 @@ object Notifier {
 
     fun testNotification(ctx: Context) {
         ensureChannel(ctx)
+        // Άμεση ειδοποίηση
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val builder = androidx.core.app.NotificationCompat.Builder(ctx, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
@@ -88,6 +90,7 @@ object Notifier {
             .setAutoCancel(true)
         nm.notify(9999, builder.build())
 
+        // Και προγραμματισμένη σε 8 δευτερόλεπτα για δοκιμή του Alarm
         val intent = Intent(ctx, ReminderReceiver::class.java).apply {
             putExtra("title", "Δοκιμή Alarm")
             putExtra("body", "Αυτή η ειδοποίηση ήρθε από το AlarmManager")
