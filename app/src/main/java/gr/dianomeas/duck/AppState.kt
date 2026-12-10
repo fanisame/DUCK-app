@@ -37,6 +37,9 @@ class AppState(private val context: Context) {
     var pendingRoute by mutableStateOf<Route?>(null)
     var computing by mutableStateOf(false)
 
+    val trialExpired: Boolean
+        get() = firstLaunch > 0 && System.currentTimeMillis() - firstLaunch > 30L * 24 * 60 * 60 * 1000
+
     init { 
         load()
         loadRoutes()
@@ -48,6 +51,10 @@ class AppState(private val context: Context) {
         apiKey = sp.getString("apiKey", "") ?: ""
         mapsApiKey = sp.getString("mapsApiKey", "") ?: ""
         firstLaunch = sp.getLong("firstLaunch", 0L)
+        if (firstLaunch == 0L) {
+            firstLaunch = System.currentTimeMillis()
+            sp.edit().putLong("firstLaunch", firstLaunch).apply()
+        }
         mapApp = sp.getString("mapApp", "waze") ?: "waze"
         darkMode = sp.getBoolean("dark_mode", true)
         workZips = sp.getStringSet("workZips", emptySet()) ?: emptySet()

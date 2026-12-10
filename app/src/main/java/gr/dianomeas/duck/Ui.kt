@@ -513,7 +513,12 @@ fun StopScreen(act: MainActivity) {
             elevation = CardDefaults.cardElevation(4.dp)
         ) {
             Box(Modifier.fillMaxSize()) {
-                if (pins.isNotEmpty()) {
+                if (s.trialExpired && s.mapsApiKey.isBlank()) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Η δοκιμαστική περίοδος έληξε.\nΒάλε δικό σου κλειδί Maps στις Ρυθμίσεις.", 
+                             color = Color.Gray, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                } else if (pins.isNotEmpty()) {
                     GoogleMap(
                         modifier = Modifier.fillMaxSize(),
                         cameraPositionState = cameraPositionState,
@@ -762,6 +767,13 @@ fun SettingsScreen(act: MainActivity) {
         Text("Ρυθμίσεις", style = MaterialTheme.typography.headlineSmall)
         
         Text("Κλειδιά", fontWeight = FontWeight.Bold)
+        if (s.trialExpired) {
+            Text("Η δοκιμαστική περίοδος έληξε. Βάλε δικά σου κλειδιά.", color = Color(0xFFFF6B6B), fontSize = 13.sp)
+        } else {
+            val daysLeft = ((30L * 24 * 60 * 60 * 1000 - (System.currentTimeMillis() - s.firstLaunch)) / (24 * 60 * 60 * 1000)).toInt().coerceAtLeast(0)
+            Text("Δοκιμαστική περίοδος: απομένουν $daysLeft ημέρες", color = Color.Gray, fontSize = 13.sp)
+        }
+
 
         var showXaiDialog by remember { mutableStateOf(false) }
         var showMapsDialog by remember { mutableStateOf(false) }
@@ -845,12 +857,6 @@ fun SettingsScreen(act: MainActivity) {
             FilterChip(selected = true, onClick = { }, label = { Text("Χάρτης ενσωματωμένος") })
         }
 
-        Text("Εμφάνιση", fontWeight = FontWeight.Bold)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FilterChip(selected = s.darkMode, onClick = { s.darkMode = true; s.save() }, label = { Text("🌙 Σκοτεινό") })
-            FilterChip(selected = !s.darkMode, onClick = { s.darkMode = false; s.save() }, label = { Text("☀️ Φωτεινό") })
-        }
-
         Text("Περιοχές εργασίας (Τ.Κ.)", fontWeight = FontWeight.Bold)
         Text("Επίλεξε τους Τ.Κ. που δουλεύεις. Χρησιμοποιούνται για προτεραιότητα.", color = Color.Gray, fontSize = 13.sp)
         var zipExpanded by remember { mutableStateOf(false) }
@@ -876,51 +882,17 @@ fun SettingsScreen(act: MainActivity) {
             Text(s.workZips.sorted().joinToString(", "), fontSize = 13.sp, color = Amber)
         }
 
-        Text("Στίγμα καταστήματος", fontWeight = FontWeight.Bold)
-        val la = s.storeLat
-        val ln = s.storeLng
-        Text(if (la != null && ln != null) "${"%.5f".format(la)}, ${"%.5f".format(ln)}" else "Δεν έχει οριστεί", color = Color.Gray)
-        
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = {
-                act.requireLocation {
-                    getLocation(act) { p ->
-                        if (p != null) {
-                            s.storeLat = p.first
-                            s.storeLng = p.second
-                            s.save()
-                        } else act.toast("Δεν βρέθηκε θέση GPS.")
-                    }
-                }
-            }) { Text("📍 Ορισμός από GPS") }
-            if (la != null) {
-                OutlinedButton(onClick = { s.storeLat = null; s.storeLng = null; s.save() }) { Text("Καθαρισμός") }
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-        Button(
-            onClick = { 
-                s.loadLastRoute()
-                act.toast("Φορτώθηκε τελευταίο δρομολόγιο")
-                s.screen = "orders"
-            },
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Amber)
-        ) { Text("Φόρτωση τελευταίου δρομολογίου") }
-        
-        Spacer(Modifier.height(24.dp))
         Spacer(Modifier.height(8.dp))
         Image(
             painter = androidx.compose.ui.res.painterResource(id = R.drawable.logo_duck),
             contentDescription = "D.U.C.K. logo",
             modifier = Modifier
                 .fillMaxWidth()
-                .height(180.dp)
-                .padding(horizontal = 16.dp),
+                .height(320.dp)
+                .padding(horizontal = 4.dp),
             contentScale = ContentScale.Fit
         )
-        Text("D.U.C.K. — Delivery Utility Central Kit", color = Color.Gray, fontSize = 12.sp)
+        Text("D.U.C.K. — Delivery Utility Central Kit", color = Color.Gray, fontSize = 14.sp, fontWeight = FontWeight.Medium)
         Text("Copyright © 2027 Theofanis Amerikanos", color = Color.Gray, fontSize = 12.sp)
         Text("All rights reserved.", color = Color.Gray, fontSize = 11.sp)
         Spacer(Modifier.height(24.dp))
