@@ -513,12 +513,7 @@ fun StopScreen(act: MainActivity) {
             elevation = CardDefaults.cardElevation(4.dp)
         ) {
             Box(Modifier.fillMaxSize()) {
-                if (s.trialExpired && s.mapsApiKey.isBlank()) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Η δοκιμαστική περίοδος έληξε.\nΒάλε δικό σου κλειδί Maps στις Ρυθμίσεις.", 
-                             color = Color.Gray, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    }
-                } else if (pins.isNotEmpty()) {
+                if (pins.isNotEmpty()) {
                     GoogleMap(
                         modifier = Modifier.fillMaxSize(),
                         cameraPositionState = cameraPositionState,
@@ -767,12 +762,6 @@ fun SettingsScreen(act: MainActivity) {
         Text("Ρυθμίσεις", style = MaterialTheme.typography.headlineSmall)
         
         Text("Κλειδιά", fontWeight = FontWeight.Bold)
-        if (s.trialExpired) {
-            Text("Η δοκιμαστική περίοδος έληξε. Βάλε δικά σου κλειδιά.", color = Color(0xFFFF6B6B), fontSize = 13.sp)
-        } else {
-            val daysLeft = ((30L * 24 * 60 * 60 * 1000 - (System.currentTimeMillis() - s.firstLaunch)) / (24 * 60 * 60 * 1000)).toInt().coerceAtLeast(0)
-            Text("Δοκιμαστική περίοδος: απομένουν $daysLeft ημέρες", color = Color.Gray, fontSize = 13.sp)
-        }
 
         var showXaiDialog by remember { mutableStateOf(false) }
         var showMapsDialog by remember { mutableStateOf(false) }
@@ -921,6 +910,16 @@ fun SettingsScreen(act: MainActivity) {
         ) { Text("Φόρτωση τελευταίου δρομολογίου") }
         
         Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(8.dp))
+        Image(
+            painter = androidx.compose.ui.res.painterResource(id = R.drawable.logo_duck),
+            contentDescription = "D.U.C.K. logo",
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(180.dp)
+                .padding(horizontal = 16.dp),
+            contentScale = ContentScale.Fit
+        )
         Text("D.U.C.K. — Delivery Utility Central Kit", color = Color.Gray, fontSize = 12.sp)
         Text("Copyright © 2027 Theofanis Amerikanos", color = Color.Gray, fontSize = 12.sp)
         Text("All rights reserved.", color = Color.Gray, fontSize = 11.sp)

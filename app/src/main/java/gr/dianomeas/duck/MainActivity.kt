@@ -132,10 +132,6 @@ class MainActivity : ComponentActivity() {
 
     private fun processPhoto(uri: Uri) {
         state.newDraft()
-        if (state.trialExpired && state.apiKey.isBlank()) {
-            state.aiStatus = "Η δοκιμαστική περίοδος έληξε. Βάλε δικό σου κλειδί xAI στις Ρυθμίσεις."
-            return
-        }
         if (state.apiKey.isBlank()) {
             state.aiStatus = "Βάλε το κλειδί xAI στις Ρυθμίσεις για αυτόματη ανάγνωση. Προς το παρόν συμπλήρωσε χειροκίνητα."
             return
