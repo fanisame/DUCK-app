@@ -69,11 +69,18 @@ object Grok {
                 val number = j.optString("number").trim()
                 val area = j.optString("area").trim()
                 val address = listOf(street, number, area).filter { it.isNotEmpty() }.joinToString(" ")
+                var zip = j.optString("tk").trim().filter { it.isDigit() }
+                if (zip.length != 5) {
+                    // Fallback: extract any 5-digit number from address or full reply
+                    val all = (address + " " + reply)
+                    val match = Regex("\b\d{5}\b").find(all)
+                    zip = match?.value ?: ""
+                }
                 AiResult(
                     name = j.optString("name").trim(),
                     phone = normalizePhone(j.optString("phone")),
                     address = address,
-                    zip = j.optString("tk").trim(),
+                    zip = zip,
                     notes = j.optString("notes").trim()
                 )
             }

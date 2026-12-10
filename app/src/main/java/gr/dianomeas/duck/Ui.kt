@@ -747,6 +747,31 @@ fun SettingsScreen(act: MainActivity) {
             FilterChip(selected = !s.darkMode, onClick = { s.darkMode = false; s.save() }, label = { Text("☀️ Φωτεινό") })
         }
 
+        Text("Περιοχές εργασίας (Τ.Κ.)", fontWeight = FontWeight.Bold)
+        Text("Επίλεξε τους Τ.Κ. που δουλεύεις. Χρησιμοποιούνται για προτεραιότητα.", color = Color.Gray, fontSize = 13.sp)
+        var zipExpanded by remember { mutableStateOf(false) }
+        val allZips = remember { StreetLookup.allZips() }
+        Box {
+            OutlinedButton(onClick = { zipExpanded = true }) {
+                Text(if (s.workZips.isEmpty()) "Επίλεξε Τ.Κ." else "${s.workZips.size} επιλεγμένοι")
+            }
+            DropdownMenu(expanded = zipExpanded, onDismissRequest = { zipExpanded = false }) {
+                allZips.take(200).forEach { zip ->
+                    DropdownMenuItem(
+                        text = { Text(zip) },
+                        onClick = {
+                            s.workZips = if (zip in s.workZips) s.workZips - zip else s.workZips + zip
+                            s.save()
+                        },
+                        trailingIcon = { if (zip in s.workZips) Text("✔", color = Green) }
+                    )
+                }
+            }
+        }
+        if (s.workZips.isNotEmpty()) {
+            Text(s.workZips.sorted().joinToString(", "), fontSize = 13.sp, color = Amber)
+        }
+
         Text("Στίγμα καταστήματος", fontWeight = FontWeight.Bold)
         val la = s.storeLat
         val ln = s.storeLng

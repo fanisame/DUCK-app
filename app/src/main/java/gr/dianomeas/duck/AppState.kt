@@ -18,6 +18,7 @@ class AppState(private val context: Context) {
     var apiKey by mutableStateOf("")
     var mapApp by mutableStateOf("waze")
     var darkMode by mutableStateOf(true)
+    var workZips by mutableStateOf(setOf<String>())
     var storeLat by mutableStateOf<Double?>(null)
     var storeLng by mutableStateOf<Double?>(null)
 
@@ -45,6 +46,7 @@ class AppState(private val context: Context) {
         apiKey = sp.getString("apiKey", "") ?: ""
         mapApp = sp.getString("mapApp", "waze") ?: "waze"
         darkMode = sp.getBoolean("dark_mode", true)
+        workZips = sp.getStringSet("workZips", emptySet()) ?: emptySet()
         storeLat = sp.getString("storeLat", null)?.toDoubleOrNull()
         storeLng = sp.getString("storeLng", null)?.toDoubleOrNull()
         try {
@@ -152,6 +154,7 @@ class AppState(private val context: Context) {
             .putString("apiKey", apiKey)
             .putString("mapApp", mapApp)
             .putBoolean("dark_mode", darkMode)
+            .putStringSet("workZips", workZips)
             .putString("storeLat", storeLat?.toString())
             .putString("storeLng", storeLng?.toString())
             .putString("route", ra.toString())
@@ -159,6 +162,7 @@ class AppState(private val context: Context) {
             .putString("routeKm", routeKm.toString())
             .putString("screen", screen)
             .apply()
+        saveRoutes()
     }
 
     // ---------- Πελάτες ----------
@@ -239,7 +243,7 @@ class AppState(private val context: Context) {
             name = d.name.ifBlank { r.name.ifBlank { known?.name ?: "" } },
             phone = if (d.phone.isBlank()) r.phone else d.phone,
             address = d.address.ifBlank { r.address.ifBlank { known?.address ?: "" } },
-            zip = d.zip.ifBlank { r.zip },
+            zip = if (d.zip.filter { it.isDigit() }.length == 5) d.zip else r.zip,
             notes = d.notes.ifBlank { r.notes }
         )
         val la = known?.lat

@@ -23,6 +23,8 @@ object StreetLookup {
         }
     }
     
+    fun allZips(): List<String> = data?.keys?.sorted() ?: emptyList()
+
     fun streetsFor(zip: String): List<String> {
         return data?.get(zip.trim()) ?: emptyList()
     }
