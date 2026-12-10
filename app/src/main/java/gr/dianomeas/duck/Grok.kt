@@ -73,7 +73,7 @@ object Grok {
                 if (zip.length != 5) {
                     // Fallback: extract any 5-digit number from address or full reply
                     val all = (address + " " + reply)
-                    val match = Regex("\b\d{5}\b").find(all)
+                    val match = Regex("""\b\d{5}\b""").find(all)
                     zip = match?.value ?: ""
                 }
                 AiResult(
