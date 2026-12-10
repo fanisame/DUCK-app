@@ -260,6 +260,8 @@ class AppState(private val context: Context) {
         val ll = parseLL(draftLL)
         upsertCustomer(d.phone, d.name, d.address, ll?.first, ll?.second, persist = false)
         orders = if (orders.any { it.id == d.id }) orders.map { if (it.id == d.id) d else it } else orders + d
+        // Update active route stops with the edited order
+        route = route.map { if (it.order.id == d.id) it.copy(order = d) else it }
         draft = null
         screen = "orders"
         save()
