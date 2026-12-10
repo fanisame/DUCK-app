@@ -840,8 +840,9 @@ fun SettingsScreen(act: MainActivity) {
         ) { Text("Φόρτωση τελευταίου δρομολογίου") }
         
         Spacer(Modifier.height(24.dp))
-        Text("D.U.C.K. Ups by Kedros", color = Color.Gray, fontSize = 12.sp)
-        Text("Delivery Utility Central Kit", color = Color.Gray, fontSize = 12.sp)
+        Text("D.U.C.K. — Delivery Utility Central Kit", color = Color.Gray, fontSize = 12.sp)
+        Text("Copyright © 2027 Theofanis Amerikanos", color = Color.Gray, fontSize = 12.sp)
+        Text("All rights reserved.", color = Color.Gray, fontSize = 11.sp)
         Spacer(Modifier.height(24.dp))
     }
 }
