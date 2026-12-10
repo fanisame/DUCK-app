@@ -570,6 +570,40 @@ fun StopScreen(act: MainActivity) {
                 if (o.pkgPos.isNotBlank()) {
                     Text("Θέση: ${o.pkgPos}", color = Amber, fontWeight = FontWeight.Bold)
                 }
+                if (o.pkgPhoto.isNotBlank()) {
+                    Spacer(Modifier.height(10.dp))
+                    val bmp = remember(o.pkgPhoto) {
+                        try { android.graphics.BitmapFactory.decodeFile(o.pkgPhoto) } catch (e: Exception) { null }
+                    }
+                    if (bmp != null) {
+                        var full by remember { mutableStateOf(false) }
+                        Image(
+                            bitmap = bmp.asImageBitmap(),
+                            contentDescription = "Φωτογραφία πακέτου",
+                            modifier = Modifier
+                                .size(72.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { full = true },
+                            contentScale = ContentScale.Crop
+                        )
+                        if (full) {
+                            AlertDialog(
+                                onDismissRequest = { full = false },
+                                confirmButton = {
+                                    TextButton(onClick = { full = false }) { Text("Κλείσιμο") }
+                                },
+                                text = {
+                                    Image(
+                                        bitmap = bmp.asImageBitmap(),
+                                        contentDescription = null,
+                                        modifier = Modifier.fillMaxWidth().height(400.dp),
+                                        contentScale = ContentScale.Fit
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
             }
         }
 
