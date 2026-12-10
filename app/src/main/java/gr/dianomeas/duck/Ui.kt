@@ -513,7 +513,12 @@ fun StopScreen(act: MainActivity) {
             elevation = CardDefaults.cardElevation(4.dp)
         ) {
             Box(Modifier.fillMaxSize()) {
-                if (pins.isNotEmpty()) {
+                if (s.trialExpired && s.mapsApiKey.isBlank()) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Η δοκιμαστική περίοδος έληξε.\nΒάλε δικό σου κλειδί Maps στις Ρυθμίσεις.", 
+                             color = Color.Gray, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                } else if (pins.isNotEmpty()) {
                     GoogleMap(
                         modifier = Modifier.fillMaxSize(),
                         cameraPositionState = cameraPositionState,
@@ -754,21 +759,97 @@ fun CustomersScreen(act: MainActivity) {
 @Composable
 fun SettingsScreen(act: MainActivity) {
     val s = act.state
+    val ctx = LocalContext.current
     Column(
         modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text("Ρυθμίσεις", style = MaterialTheme.typography.headlineSmall)
         
-        Text("Κλειδί xAI (Grok) για ανάγνωση δελτίων", fontWeight = FontWeight.Bold)
-        OutlinedTextField(
-            value = s.apiKey,
-            onValueChange = { s.apiKey = it.trim(); s.save() },
-            label = { Text("API key") },
-            singleLine = true,
-            visualTransformation = PasswordVisualTransformation(),
+        Text("Κλειδιά", fontWeight = FontWeight.Bold)
+        if (s.trialExpired) {
+            Text("Η δοκιμαστική περίοδος έληξε. Βάλε δικά σου κλειδιά.", color = Color(0xFFFF6B6B), fontSize = 13.sp)
+        } else {
+            val daysLeft = ((30L * 24 * 60 * 60 * 1000 - (System.currentTimeMillis() - s.firstLaunch)) / (24 * 60 * 60 * 1000)).toInt().coerceAtLeast(0)
+            Text("Δοκιμαστική περίοδος: απομένουν $daysLeft ημέρες", color = Color.Gray, fontSize = 13.sp)
+        }
+
+        var showXaiDialog by remember { mutableStateOf(false) }
+        var showMapsDialog by remember { mutableStateOf(false) }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = { showXaiDialog = true },
+                modifier = Modifier.weight(1f)
+            ) { Text(if (s.apiKey.isBlank()) "Καταχώρηση xAI" else "Αλλαγή xAI") }
+            OutlinedButton(
+                onClick = { showMapsDialog = true },
+                modifier = Modifier.weight(1f)
+            ) { Text(if (s.mapsApiKey.isBlank()) "Καταχώρηση Maps" else "Αλλαγή Maps") }
+        }
+
+        OutlinedButton(
+            onClick = {
+                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://console.x.ai/team/default/api-keys"))
+                ctx.startActivity(intent)
+            },
             modifier = Modifier.fillMaxWidth()
-        )
+        ) { Text("Πάρε κλειδί xAI") }
+
+        if (showXaiDialog) {
+            var temp by remember { mutableStateOf(s.apiKey) }
+            AlertDialog(
+                onDismissRequest = { showXaiDialog = false },
+                title = { Text("Κλειδί xAI") },
+                text = {
+                    OutlinedTextField(
+                        value = temp,
+                        onValueChange = { temp = it },
+                        label = { Text("API key") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                },
+                confirmButton = {
+                    Button(onClick = {
+                        s.apiKey = temp.trim()
+                        s.save()
+                        showXaiDialog = false
+                    }) { Text("Αποθήκευση") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showXaiDialog = false }) { Text("Άκυρο") }
+                }
+            )
+        }
+
+        if (showMapsDialog) {
+            var temp by remember { mutableStateOf(s.mapsApiKey) }
+            AlertDialog(
+                onDismissRequest = { showMapsDialog = false },
+                title = { Text("Κλειδί Google Maps") },
+                text = {
+                    OutlinedTextField(
+                        value = temp,
+                        onValueChange = { temp = it },
+                        label = { Text("Maps API key") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                },
+                confirmButton = {
+                    Button(onClick = {
+                        s.mapsApiKey = temp.trim()
+                        s.save()
+                        showMapsDialog = false
+                    }) { Text("Αποθήκευση") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showMapsDialog = false }) { Text("Άκυρο") }
+                }
+            )
+        }
 
         Text("Χάρτης πλοήγησης", fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -16,6 +16,8 @@ class AppState(private val context: Context) {
     var orders by mutableStateOf(listOf<Order>())
     var customers by mutableStateOf(mapOf<String, Customer>())
     var apiKey by mutableStateOf("")
+    var mapsApiKey by mutableStateOf("")
+    var firstLaunch by mutableStateOf(0L)
     var mapApp by mutableStateOf("waze")
     var darkMode by mutableStateOf(true)
     var workZips by mutableStateOf(setOf<String>())
@@ -35,6 +37,9 @@ class AppState(private val context: Context) {
     var pendingRoute by mutableStateOf<Route?>(null)
     var computing by mutableStateOf(false)
 
+    val trialExpired: Boolean
+        get() = firstLaunch > 0 && System.currentTimeMillis() - firstLaunch > 30L * 24 * 60 * 60 * 1000
+
     init { 
         load()
         loadRoutes()
@@ -44,6 +49,12 @@ class AppState(private val context: Context) {
 
     private fun load() {
         apiKey = sp.getString("apiKey", "") ?: ""
+        mapsApiKey = sp.getString("mapsApiKey", "") ?: ""
+        firstLaunch = sp.getLong("firstLaunch", 0L)
+        if (firstLaunch == 0L) {
+            firstLaunch = System.currentTimeMillis()
+            sp.edit().putLong("firstLaunch", firstLaunch).apply()
+        }
         mapApp = sp.getString("mapApp", "waze") ?: "waze"
         darkMode = sp.getBoolean("dark_mode", true)
         workZips = sp.getStringSet("workZips", emptySet()) ?: emptySet()
@@ -152,6 +163,8 @@ class AppState(private val context: Context) {
             .putString("orders", oa.toString())
             .putString("customers", ca.toString())
             .putString("apiKey", apiKey)
+            .putString("mapsApiKey", mapsApiKey)
+            .putLong("firstLaunch", firstLaunch)
             .putString("mapApp", mapApp)
             .putBoolean("dark_mode", darkMode)
             .putStringSet("workZips", workZips)
