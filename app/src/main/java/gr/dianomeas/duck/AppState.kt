@@ -21,8 +21,6 @@ class AppState(private val context: Context) {
     var mapApp by mutableStateOf("waze")
     var darkMode by mutableStateOf(true)
     var workZips by mutableStateOf(setOf<String>())
-    var storeLat by mutableStateOf<Double?>(null)
-    var storeLng by mutableStateOf<Double?>(null)
 
     var screen by mutableStateOf("orders")
     var draft by mutableStateOf<Order?>(null)
@@ -51,8 +49,6 @@ class AppState(private val context: Context) {
         mapApp = sp.getString("mapApp", "waze") ?: "waze"
         darkMode = sp.getBoolean("dark_mode", true)
         workZips = sp.getStringSet("workZips", emptySet()) ?: emptySet()
-        storeLat = sp.getString("storeLat", null)?.toDoubleOrNull()
-        storeLng = sp.getString("storeLng", null)?.toDoubleOrNull()
         try {
             val a = JSONArray(sp.getString("orders", "[]"))
             orders = (0 until a.length()).map { i ->
@@ -167,8 +163,6 @@ class AppState(private val context: Context) {
             .putString("mapApp", mapApp)
             .putBoolean("dark_mode", darkMode)
             .putStringSet("workZips", workZips)
-            .putString("storeLat", storeLat?.toString())
-            .putString("storeLng", storeLng?.toString())
             .putString("route", ra.toString())
             .putInt("routeIdx", routeIdx)
             .putString("routeKm", routeKm.toString())

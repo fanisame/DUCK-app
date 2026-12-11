@@ -157,21 +157,7 @@ class MainActivity : ComponentActivity() {
             return
         }
         state.computing = true
-        val storeLa = state.storeLat
-        val storeLn = state.storeLng
-        // Fast path: use store location immediately if available
-        if (storeLa != null && storeLn != null) {
-            val (r, km) = buildRoute(state.orders, state.customers, storeLa, storeLn)
-            state.route = r
-            state.routeKm = km
-            state.routeIdx = 0
-            state.saveRoute("active")
-            state.screen = "route"
-            state.computing = false
-            state.save()
-            return
-        }
-        // Fallback to GPS
+        // Η αφετηρία είναι πάντα η τρέχουσα θέση GPS
         val finish: (Double?, Double?) -> Unit = { la, ln ->
             val (r, km) = buildRoute(state.orders, state.customers, la, ln)
             state.route = r
