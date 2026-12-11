@@ -310,6 +310,11 @@ fun EditScreen(act: MainActivity) {
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
+        val area = ZipAreas.areaFor(d.zip)
+        if (area.isNotEmpty()) {
+            Text("Περιοχή: $area", color = Amber, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        }
+
         
         OutlinedTextField(
             value = d.address,
@@ -477,6 +482,8 @@ fun StopScreen(act: MainActivity) {
             val query = buildString {
                 append(stop.order.address)
                 if (stop.order.zip.isNotBlank()) append(", ").append(stop.order.zip)
+                val area = ZipAreas.areaFor(stop.order.zip)
+                if (area.isNotEmpty()) append(" (").append(area).append(")")
                 append(", Ελλάδα")
             }
             val pin = geocodeAddress(ctx, query)
@@ -513,12 +520,7 @@ fun StopScreen(act: MainActivity) {
             elevation = CardDefaults.cardElevation(4.dp)
         ) {
             Box(Modifier.fillMaxSize()) {
-                if (s.trialExpired && s.mapsApiKey.isBlank()) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Η δοκιμαστική περίοδος έληξε.\nΒάλε δικό σου κλειδί Maps στις Ρυθμίσεις.", 
-                             color = Color.Gray, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    }
-                } else if (pins.isNotEmpty()) {
+                if (pins.isNotEmpty()) {
                     GoogleMap(
                         modifier = Modifier.fillMaxSize(),
                         cameraPositionState = cameraPositionState,
@@ -767,13 +769,6 @@ fun SettingsScreen(act: MainActivity) {
         Text("Ρυθμίσεις", style = MaterialTheme.typography.headlineSmall)
         
         Text("Κλειδιά", fontWeight = FontWeight.Bold)
-        if (s.trialExpired) {
-            Text("Η δοκιμαστική περίοδος έληξε. Βάλε δικά σου κλειδιά.", color = Color(0xFFFF6B6B), fontSize = 13.sp)
-        } else {
-            val daysLeft = ((30L * 24 * 60 * 60 * 1000 - (System.currentTimeMillis() - s.firstLaunch)) / (24 * 60 * 60 * 1000)).toInt().coerceAtLeast(0)
-            Text("Δοκιμαστική περίοδος: απομένουν $daysLeft ημέρες", color = Color.Gray, fontSize = 13.sp)
-        }
-
 
         var showXaiDialog by remember { mutableStateOf(false) }
         var showMapsDialog by remember { mutableStateOf(false) }
@@ -1103,6 +1098,8 @@ fun MapScreen(act: MainActivity) {
             val query = buildString {
                 append(o.address)
                 if (o.zip.isNotBlank()) append(", ").append(o.zip)
+                val area = ZipAreas.areaFor(o.zip)
+                if (area.isNotEmpty()) append(" (").append(area).append(")")
                 append(", Ελλάδα")
             }
             val pin = geocodeAddress(ctx, query)
