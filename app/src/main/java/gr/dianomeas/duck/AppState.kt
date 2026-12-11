@@ -66,7 +66,10 @@ class AppState(private val context: Context) {
                     notes = o.optString("notes"),
                     packages = o.optInt("packages", 1),
                     type = o.optString("type", "delivery"),
-                    priority = o.optString("priority", "auto")
+                    priority = o.optString("priority", "auto"),
+                    pkgPos = o.optString("pkgPos"),
+                    pkgPhoto = o.optString("pkgPhoto"),
+                    scheduledTime = o.optString("scheduledTime")
                 )
             }
         } catch (e: Exception) {
@@ -97,6 +100,7 @@ class AppState(private val context: Context) {
                     name = o.optString("name"),
                     phone = o.optString("phone"),
                     address = o.optString("address"),
+                    zip = o.optString("zip"),
                     notes = o.optString("notes"),
                     packages = o.optInt("packages", 1),
                     type = o.optString("type", "delivery"),
@@ -127,6 +131,7 @@ class AppState(private val context: Context) {
                 JSONObject().put("id", o.id).put("name", o.name).put("phone", o.phone)
                     .put("address", o.address).put("zip", o.zip).put("notes", o.notes).put("packages", o.packages)
                     .put("type", o.type).put("priority", o.priority)
+                    .put("pkgPos", o.pkgPos).put("pkgPhoto", o.pkgPhoto).put("scheduledTime", o.scheduledTime)
             )
         }
         val ca = JSONArray()
@@ -189,12 +194,14 @@ class AppState(private val context: Context) {
         val k = phoneKey(phone)
         if (k.length < 6) return
         val old = customers[k]
+        // Αν άλλαξε η διεύθυνση, το παλιό στίγμα δεν ισχύει πια
+        val addrChanged = old != null && address.isNotBlank() && old.address != address
         val c = Customer(
             phone = k,
             name = name.ifBlank { old?.name ?: "" },
             address = address.ifBlank { old?.address ?: "" },
-            lat = null,
-            lng = null
+            lat = lat ?: if (addrChanged) null else old?.lat,
+            lng = lng ?: if (addrChanged) null else old?.lng
         )
         customers = customers + Pair(k, c)
         if (persist) save()
